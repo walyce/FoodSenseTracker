@@ -1,0 +1,181 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
+import { Leaf, User, Clock, Camera, Plus } from "lucide-react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { FoodEntry, User as UserType } from "@shared/schema";
+import CameraCapture from "@/components/camera-capture";
+import FeelingSelector from "@/components/feeling-selector";
+import EntryCard from "@/components/entry-card";
+
+export default function Diary() {
+  const [description, setDescription] = useState("");
+  const [feeling, setFeeling] = useState<"great" | "okay" | "tired">("great");
+  const [photoUrl, setPhotoUrl] = useState("");
+  const { toast } = useToast();
+
+  const { data: user } = useQuery<UserType>({
+    queryKey: ["/api/user"],
+  });
+
+  const { data: foodEntries = [], isLoading } = useQuery<FoodEntry[]>({
+    queryKey: ["/api/food-entries"],
+  });
+
+  const createEntryMutation = useMutation({
+    mutationFn: async (data: { description: string; feeling: string; photoUrl?: string }) => {
+      const response = await apiRequest("POST", "/api/food-entries", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/food-entries"] });
+      setDescription("");
+      setPhotoUrl("");
+      setFeeling("great");
+      toast({
+        title: "Food entry logged!",
+        description: "Your meal has been saved successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save your food entry. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!description.trim()) return;
+
+    createEntryMutation.mutate({
+      description,
+      feeling,
+      photoUrl: photoUrl || undefined,
+    });
+  };
+
+  const getCurrentTime = () => {
+    return new Date().toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
+  const getCurrentDate = () => {
+    return new Date().toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  return (
+    <div className="bg-white min-h-screen pb-20">
+      {/* Header */}
+      <div className="flex items-center justify-between p-4 border-b border-light">
+        <div className="flex items-center">
+          <div className="w-8 h-8 sage rounded-full flex items-center justify-center mr-3">
+            <Leaf className="text-white text-sm" size={16} />
+          </div>
+          <div>
+            <h1 className="font-semibold text-navy">Food Diary</h1>
+            <p className="text-sm text-gray-medium">{getCurrentDate()}</p>
+          </div>
+        </div>
+        <Button variant="ghost" size="icon">
+          <User className="text-gray-medium" size={20} />
+        </Button>
+      </div>
+
+      <div className="p-4">
+        {/* Current Time Indicator */}
+        <div className="flex items-center justify-center mb-6">
+          <div className="w-8 h-8 sage rounded-full flex items-center justify-center">
+            <Clock className="text-white text-sm" size={16} />
+          </div>
+          <span className="ml-2 font-medium text-navy">{getCurrentTime()}</span>
+        </div>
+
+        {/* Camera Capture */}
+        <div className="text-center mb-8">
+          <CameraCapture onPhotoCapture={setPhotoUrl} />
+          <h2 className="font-semibold text-navy mb-2">Capture your meal</h2>
+          <p className="text-gray-medium">Take a photo to log what you're eating</p>
+        </div>
+
+        {/* Food Entry Form */}
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <Label className="block font-medium text-navy mb-3">What are you eating?</Label>
+            <Input
+              type="text"
+              placeholder="e.g., Grilled chicken salad"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full p-4 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
+              required
+            />
+          </div>
+
+          {/* Feeling Assessment */}
+          <div>
+            <Label className="block font-medium text-navy mb-4">How are you feeling?</Label>
+            <FeelingSelector value={feeling} onChange={setFeeling} />
+          </div>
+
+          <Button
+            type="submit"
+            disabled={createEntryMutation.isPending || !description.trim()}
+            className="w-full sage text-white font-medium py-4 rounded-xl h-14 hover:sage-dark disabled:opacity-50"
+          >
+            {createEntryMutation.isPending ? "Saving..." : "Log Entry"}
+          </Button>
+        </form>
+
+        {/* Recent Entries */}
+        <div className="mt-8">
+          <h3 className="font-semibold text-navy mb-4">Recent entries</h3>
+
+          {isLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="bg-gray-100 rounded-xl p-4 animate-pulse">
+                  <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                  <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                </div>
+              ))}
+            </div>
+          ) : foodEntries.length === 0 ? (
+            <Card className="border border-light rounded-xl">
+              <CardContent className="p-6 text-center">
+                <p className="text-gray-medium">No entries yet. Start by logging your first meal!</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {foodEntries.slice(0, 5).map((entry) => (
+                <EntryCard key={entry.id} entry={entry} />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Floating Action Button */}
+      <Button
+        size="icon"
+        className="fixed bottom-20 right-6 w-14 h-14 sage rounded-full shadow-lg hover:sage-dark"
+      >
+        <Camera className="text-white text-xl" size={24} />
+      </Button>
+    </div>
+  );
+}

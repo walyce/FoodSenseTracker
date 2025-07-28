@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(0, 0%, 100%);
+  --foreground: hsl(213, 31%, 21%);
+  --muted: hsl(210, 40%, 96%);
+  --muted-foreground: hsl(216, 13%, 41%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(213, 31%, 21%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(213, 31%, 21%);
+  --border: hsl(214, 32%, 91%);
+  --input: hsl(214, 32%, 91%);
+  --primary: hsl(142, 76%, 36%);
+  --primary-foreground: hsl(355, 7%, 97%);
+  --secondary: hsl(210, 40%, 96%);
+  --secondary-foreground: hsl(222, 84%, 5%);
+  --accent: hsl(210, 40%, 96%);
+  --accent-foreground: hsl(222, 84%, 5%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(210, 40%, 98%);
+  --ring: hsl(213, 31%, 21%);
+  --radius: 0.75rem;
+  
+  /* FoodSense custom colors */
+  --mint-bg: hsl(134, 50%, 93%);
+  --sage: hsl(142, 25%, 64%);
+  --sage-dark: hsl(142, 25%, 56%);
+  --navy: hsl(213, 31%, 21%);
+  --gray-medium: hsl(216, 13%, 41%);
+  --gray-light: hsl(220, 14%, 66%);
+  --border-light: hsl(214, 32%, 91%);
+}
+
+.dark {
+  --background: hsl(240, 10%, 3.9%);
+  --foreground: hsl(0, 0%, 98%);
+  --muted: hsl(240, 3.7%, 15.9%);
+  --muted-foreground: hsl(240, 5%, 64.9%);
+  --popover: hsl(240, 10%, 3.9%);
+  --popover-foreground: hsl(0, 0%, 98%);
+  --card: hsl(240, 10%, 3.9%);
+  --card-foreground: hsl(0, 0%, 98%);
+  --border: hsl(240, 3.7%, 15.9%);
+  --input: hsl(240, 3.7%, 15.9%);
+  --primary: hsl(142, 76%, 36%);
+  --primary-foreground: hsl(355, 7%, 97%);
+  --secondary: hsl(240, 3.7%, 15.9%);
+  --secondary-foreground: hsl(0, 0%, 98%);
+  --accent: hsl(240, 3.7%, 15.9%);
+  --accent-foreground: hsl(0, 0%, 98%);
+  --destructive: hsl(0, 62.8%, 30.6%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --ring: hsl(240, 4.9%, 83.9%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-[#E8F5E8] text-foreground;
+  }
+}
+
+@layer utilities {
+  .mint-bg {
+    background-color: var(--mint-bg);
+  }
+  
+  .sage {
+    background-color: var(--sage);
+  }
+  
+  .sage-dark {
+    background-color: var(--sage-dark);
+  }
+  
+  .text-navy {
+    color: var(--navy);
+  }
+  
+  .text-gray-medium {
+    color: var(--gray-medium);
+  }
+  
+  .text-gray-light {
+    color: var(--gray-light);
+  }
+  
+  .border-light {
+    border-color: var(--border-light);
+  }
+}
+
+/* Custom animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* Touch-friendly button styling */
+button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Camera button pulse animation */
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.camera-pulse:hover {
+  animation: pulse 2s infinite;
+}
