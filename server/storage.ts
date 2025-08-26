@@ -95,6 +95,7 @@ export class MemStorage implements IStorage {
     const user: User = { 
       ...insertUser, 
       id,
+      profileImage: insertUser.profileImage || null,
       createdAt: new Date(),
     };
     this.users.set(id, user);
@@ -117,7 +118,9 @@ export class MemStorage implements IStorage {
       ...insertEntry,
       id,
       userId,
-      timestamp: new Date(),
+      photoUrl: insertEntry.photoUrl || null,
+      mealType: insertEntry.mealType || null,
+      timestamp: insertEntry.timestamp ? new Date(insertEntry.timestamp) : new Date(),
     };
     this.foodEntries.set(id, entry);
     return entry;
@@ -143,6 +146,8 @@ export class MemStorage implements IStorage {
       ...insertSymptom,
       id,
       userId,
+      notes: insertSymptom.notes || null,
+      relatedFoodEntryId: insertSymptom.relatedFoodEntryId || null,
       timestamp: new Date(),
     };
     this.symptoms.set(id, symptom);

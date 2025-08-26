@@ -54,9 +54,11 @@ export const insertFoodEntrySchema = createInsertSchema(foodEntries).pick({
   photoUrl: true,
   feeling: true,
   mealType: true,
+  timestamp: true,
 }).extend({
   feeling: z.enum(["great", "okay", "tired"]),
   mealType: z.enum(["breakfast", "lunch", "dinner", "snack"]).optional(),
+  timestamp: z.string().datetime().optional(),
 });
 
 export const insertSymptomSchema = createInsertSchema(symptoms).pick({

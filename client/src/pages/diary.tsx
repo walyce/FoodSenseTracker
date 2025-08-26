@@ -16,6 +16,14 @@ export default function Diary() {
   const [description, setDescription] = useState("");
   const [feeling, setFeeling] = useState<"great" | "okay" | "tired">("great");
   const [photoUrl, setPhotoUrl] = useState("");
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const now = new Date();
+    return now.toISOString().split('T')[0]; // YYYY-MM-DD format
+  });
+  const [selectedTime, setSelectedTime] = useState(() => {
+    const now = new Date();
+    return now.toTimeString().slice(0, 5); // HH:MM format
+  });
   const { toast } = useToast();
 
   const { data: user } = useQuery<UserType>({
@@ -27,7 +35,7 @@ export default function Diary() {
   });
 
   const createEntryMutation = useMutation({
-    mutationFn: async (data: { description: string; feeling: string; photoUrl?: string }) => {
+    mutationFn: async (data: { description: string; feeling: string; photoUrl?: string; timestamp?: string }) => {
       const response = await apiRequest("POST", "/api/food-entries", data);
       return response.json();
     },
@@ -36,6 +44,10 @@ export default function Diary() {
       setDescription("");
       setPhotoUrl("");
       setFeeling("great");
+      // Reset to current date/time
+      const now = new Date();
+      setSelectedDate(now.toISOString().split('T')[0]);
+      setSelectedTime(now.toTimeString().slice(0, 5));
       toast({
         title: "Food entry logged!",
         description: "Your meal has been saved successfully.",
@@ -54,10 +66,14 @@ export default function Diary() {
     e.preventDefault();
     if (!description.trim()) return;
 
+    // Combine selected date and time into ISO timestamp
+    const timestamp = new Date(`${selectedDate}T${selectedTime}`).toISOString();
+
     createEntryMutation.mutate({
       description,
       feeling,
       photoUrl: photoUrl || undefined,
+      timestamp,
     });
   };
 
@@ -96,12 +112,31 @@ export default function Diary() {
       </div>
 
       <div className="p-4">
-        {/* Current Time Indicator */}
-        <div className="flex items-center justify-center mb-6">
-          <div className="w-8 h-8 sage rounded-full flex items-center justify-center">
-            <Clock className="text-white text-sm" size={16} />
+        {/* Date & Time Selector */}
+        <div className="mb-6">
+          <Label className="block font-medium text-navy mb-3">When did you eat this?</Label>
+          <div className="flex space-x-3">
+            <div className="flex-1">
+              <Label className="block text-sm text-gray-medium mb-2">Date</Label>
+              <Input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="w-full p-3 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
+                data-testid="input-date"
+              />
+            </div>
+            <div className="flex-1">
+              <Label className="block text-sm text-gray-medium mb-2">Time</Label>
+              <Input
+                type="time"
+                value={selectedTime}
+                onChange={(e) => setSelectedTime(e.target.value)}
+                className="w-full p-3 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
+                data-testid="input-time"
+              />
+            </div>
           </div>
-          <span className="ml-2 font-medium text-navy">{getCurrentTime()}</span>
         </div>
 
         {/* Camera Capture */}
