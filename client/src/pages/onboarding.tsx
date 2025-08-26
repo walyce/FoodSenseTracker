@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Leaf, Camera, Heart, TrendingUp, Shield, Check } from "lucide-react";
 import { useLocation } from "wouter";
+import spaghettiImage from "@assets/generated_images/Spaghetti_with_meatballs_c782832b.png";
 
 export default function Onboarding() {
   const [, setLocation] = useLocation();
@@ -77,9 +78,10 @@ export default function Onboarding() {
           <CardContent className="p-4">
             <h4 className="font-medium text-navy mb-3">Example food entry</h4>
             <img 
-              src="https://images.unsplash.com/photo-1563379091339-03246963d80a?w=400&h=300&fit=crop" 
+              src={spaghettiImage} 
               alt="Pasta dish with meatballs and basil" 
               className="w-full h-32 object-cover rounded-xl mb-2"
+              data-testid="img-example-food"
             />
             <p className="text-sm text-gray-medium">Spaghetti with homemade meatballs</p>
           </CardContent>
