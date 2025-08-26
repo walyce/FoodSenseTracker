@@ -25,7 +25,7 @@
   --radius: 0.75rem;
   
   /* FoodSense custom colors */
-  --mint-bg: hsl(134, 50%, 93%);
+  --mint-bg: #F8F9FA;
   --sage: hsl(142, 25%, 64%);
   --sage-dark: hsl(142, 25%, 56%);
   --navy: hsl(213, 31%, 21%);
@@ -62,7 +62,7 @@
   }
 
   body {
-    @apply font-sans antialiased bg-[#E8F5E8] text-foreground;
+    @apply font-sans antialiased bg-[#F8F9FA] text-foreground;
   }
 }
 
