@@ -144,9 +144,19 @@ export default function Diary() {
         {/* Camera Capture */}
         <Card className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
           <CardContent className="p-6 text-center">
-            <CameraCapture onPhotoCapture={setPhotoUrl} />
-            <h2 className="font-semibold text-navy mb-2">Capture your meal</h2>
-            <p className="text-gray-medium">Take a photo to log what you're eating</p>
+            <CameraCapture onPhotoCapture={setPhotoUrl} photoUrl={photoUrl} />
+            {!photoUrl && (
+              <>
+                <h2 className="font-semibold text-navy mb-2">Capture your meal</h2>
+                <p className="text-gray-medium">Take a photo to log what you're eating</p>
+              </>
+            )}
+            {photoUrl && (
+              <>
+                <h2 className="font-semibold text-navy mb-2">Your meal photo</h2>
+                <p className="text-gray-medium">Tap the X to remove and retake</p>
+              </>
+            )}
           </CardContent>
         </Card>
 
