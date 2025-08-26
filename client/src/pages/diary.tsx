@@ -111,7 +111,7 @@ export default function Diary() {
         </Button>
       </div>
 
-      <div className="p-4">
+      <div className="p-4" style={{ backgroundColor: '#F8F9FA' }}>
         {/* Date & Time Selector */}
         <div className="mb-6">
           <Label className="block font-medium text-navy mb-3">When did you eat this?</Label>
