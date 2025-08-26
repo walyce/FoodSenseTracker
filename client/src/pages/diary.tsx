@@ -113,63 +113,74 @@ export default function Diary() {
 
       <div className="p-4" style={{ backgroundColor: '#F8F9FA' }}>
         {/* Date & Time Selector */}
-        <div className="mb-6">
-          <Label className="block font-medium text-navy mb-3">When did you eat this?</Label>
-          <div className="flex space-x-3">
-            <div className="flex-1">
-              <Label className="block text-sm text-gray-medium mb-2">Date</Label>
-              <Input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="w-full p-3 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
-                data-testid="input-date"
-              />
+        <Card className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
+          <CardContent className="p-4">
+            <Label className="block font-medium text-navy mb-3">When did you eat this?</Label>
+            <div className="flex space-x-3">
+              <div className="flex-1">
+                <Label className="block text-sm text-gray-medium mb-2">Date</Label>
+                <Input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="w-full p-3 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
+                  data-testid="input-date"
+                />
+              </div>
+              <div className="flex-1">
+                <Label className="block text-sm text-gray-medium mb-2">Time</Label>
+                <Input
+                  type="time"
+                  value={selectedTime}
+                  onChange={(e) => setSelectedTime(e.target.value)}
+                  className="w-full p-3 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
+                  data-testid="input-time"
+                />
+              </div>
             </div>
-            <div className="flex-1">
-              <Label className="block text-sm text-gray-medium mb-2">Time</Label>
-              <Input
-                type="time"
-                value={selectedTime}
-                onChange={(e) => setSelectedTime(e.target.value)}
-                className="w-full p-3 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
-                data-testid="input-time"
-              />
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
         {/* Camera Capture */}
-        <div className="text-center mb-8">
-          <CameraCapture onPhotoCapture={setPhotoUrl} />
-          <h2 className="font-semibold text-navy mb-2">Capture your meal</h2>
-          <p className="text-gray-medium">Take a photo to log what you're eating</p>
-        </div>
+        <Card className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
+          <CardContent className="p-6 text-center">
+            <CameraCapture onPhotoCapture={setPhotoUrl} />
+            <h2 className="font-semibold text-navy mb-2">Capture your meal</h2>
+            <p className="text-gray-medium">Take a photo to log what you're eating</p>
+          </CardContent>
+        </Card>
 
         {/* Food Entry Form */}
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <Label className="block font-medium text-navy mb-3">What are you eating?</Label>
-            <Input
-              type="text"
-              placeholder="e.g., Grilled chicken salad"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full p-4 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
-              required
-            />
-          </div>
+          {/* What are you eating section */}
+          <Card className="bg-white rounded-xl border border-gray-200 shadow-sm">
+            <CardContent className="p-4">
+              <Label className="block font-medium text-navy mb-3">What are you eating?</Label>
+              <Input
+                type="text"
+                placeholder="e.g., Grilled chicken salad"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full p-4 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
+                required
+                data-testid="input-description"
+              />
+            </CardContent>
+          </Card>
 
-          {/* Feeling Assessment */}
-          <div>
-            <Label className="block font-medium text-navy mb-4">How are you feeling?</Label>
-            <FeelingSelector value={feeling} onChange={setFeeling} />
-          </div>
+          {/* Feeling Assessment section */}
+          <Card className="bg-white rounded-xl border border-gray-200 shadow-sm">
+            <CardContent className="p-4">
+              <Label className="block font-medium text-navy mb-4">How are you feeling?</Label>
+              <FeelingSelector value={feeling} onChange={setFeeling} />
+            </CardContent>
+          </Card>
 
           <Button
             type="submit"
             disabled={createEntryMutation.isPending || !description.trim()}
             className="w-full sage text-white font-medium py-4 rounded-xl h-14 hover:sage-dark disabled:opacity-50"
+            data-testid="button-submit"
           >
             {createEntryMutation.isPending ? "Saving..." : "Log Entry"}
           </Button>
