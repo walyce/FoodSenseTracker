@@ -35,22 +35,22 @@ export default function FeelingSelector({ value, onChange }: FeelingSelectorProp
         const isSelected = value === feeling.value;
         
         return (
-          <Button
+          <div
             key={feeling.value}
-            type="button"
-            variant="ghost"
-            onClick={() => onChange(feeling.value)}
-            className="flex flex-col items-center space-y-2 p-2"
+            className="flex flex-col items-center space-y-2"
           >
-            <div
-              className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors ${
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => onChange(feeling.value)}
+              className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors p-0 ${
                 isSelected
                   ? "sage"
                   : "bg-gray-300"
               }`}
             >
               <Icon className="text-white" size={20} />
-            </div>
+            </Button>
             <span
               className={`text-sm font-medium ${
                 isSelected ? "text-navy" : "text-gray-medium"
@@ -58,7 +58,7 @@ export default function FeelingSelector({ value, onChange }: FeelingSelectorProp
             >
               {feeling.label}
             </span>
-          </Button>
+          </div>
         );
       })}
     </div>
