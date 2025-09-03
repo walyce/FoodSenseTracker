@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { BookOpen, TrendingUp, Settings } from "lucide-react";
+import { BookOpen, TrendingUp, Settings, Heart } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function BottomNav() {
@@ -10,6 +10,11 @@ export default function BottomNav() {
       path: "/diary",
       label: "Diary",
       icon: BookOpen,
+    },
+    {
+      path: "/symptoms",
+      label: "Symptoms",
+      icon: Heart,
     },
     {
       path: "/insights",
