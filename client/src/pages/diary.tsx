@@ -14,7 +14,7 @@ import EntryCard from "@/components/entry-card";
 
 export default function Diary() {
   const [description, setDescription] = useState("");
-  const [feeling, setFeeling] = useState<"great" | "okay" | "tired">("great");
+  const [feeling, setFeeling] = useState<"good" | "neutral" | "bad">("good");
   const [photoUrl, setPhotoUrl] = useState("");
   const [selectedDate, setSelectedDate] = useState(() => {
     const now = new Date();
@@ -43,7 +43,7 @@ export default function Diary() {
       queryClient.invalidateQueries({ queryKey: ["/api/food-entries"] });
       setDescription("");
       setPhotoUrl("");
-      setFeeling("great");
+      setFeeling("good");
       // Reset to current date/time
       const now = new Date();
       setSelectedDate(now.toISOString().split('T')[0]);
@@ -181,7 +181,7 @@ export default function Diary() {
           {/* Feeling Assessment section */}
           <Card className="bg-white rounded-xl border border-gray-200 shadow-sm">
             <CardContent className="p-4">
-              <Label className="block font-medium text-navy mb-4">How are you feeling?</Label>
+              <Label className="block font-medium text-navy mb-4">How are you feeling after eating?</Label>
               <FeelingSelector value={feeling} onChange={setFeeling} />
             </CardContent>
           </Card>

@@ -2,27 +2,27 @@ import { Button } from "@/components/ui/button";
 import { Smile, Meh, Frown } from "lucide-react";
 
 interface FeelingSelectorProps {
-  value: "great" | "okay" | "tired";
-  onChange: (feeling: "great" | "okay" | "tired") => void;
+  value: "good" | "neutral" | "bad";
+  onChange: (feeling: "good" | "neutral" | "bad") => void;
 }
 
 export default function FeelingSelector({ value, onChange }: FeelingSelectorProps) {
   const feelings = [
     {
-      value: "great" as const,
-      label: "Great",
+      value: "good" as const,
+      label: "Good",
       icon: Smile,
       color: "sage",
     },
     {
-      value: "okay" as const,
-      label: "Okay",
+      value: "neutral" as const,
+      label: "Neutral",
       icon: Meh,
       color: "gray-light",
     },
     {
-      value: "tired" as const,
-      label: "Tired",
+      value: "bad" as const,
+      label: "Bad",
       icon: Frown,
       color: "gray-light",
     },

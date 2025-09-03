@@ -17,7 +17,7 @@ export const foodEntries = pgTable("food_entries", {
   userId: varchar("user_id").notNull(),
   description: text("description").notNull(),
   photoUrl: text("photo_url"),
-  feeling: text("feeling").notNull(), // "great", "okay", "tired"
+  feeling: text("feeling").notNull(), // "good", "neutral", "bad"
   mealType: text("meal_type"), // "breakfast", "lunch", "dinner", "snack"
   timestamp: timestamp("timestamp").defaultNow(),
 });
@@ -56,7 +56,7 @@ export const insertFoodEntrySchema = createInsertSchema(foodEntries).pick({
   mealType: true,
   timestamp: true,
 }).extend({
-  feeling: z.enum(["great", "okay", "tired"]),
+  feeling: z.enum(["good", "neutral", "bad"]),
   mealType: z.enum(["breakfast", "lunch", "dinner", "snack"]).optional(),
   timestamp: z.string().datetime().optional(),
 });
