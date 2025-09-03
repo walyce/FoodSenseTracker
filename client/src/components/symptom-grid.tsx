@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, Circle, HeadphonesIcon, Wind, Hand, Battery } from "lucide-react";
+import { AlertTriangle, Circle, HeadphonesIcon, Wind, Hand, Battery, Zap, Droplets, ArrowDown } from "lucide-react";
 
 interface SymptomGridProps {
   onSymptomSelect: (symptomName: string, severity: number) => void;
@@ -46,6 +46,21 @@ const commonSymptoms: Symptom[] = [
     name: "Fatigue",
     icon: Battery,
     color: "bg-blue-100 text-blue-500",
+  },
+  {
+    name: "Cramps",
+    icon: Zap,
+    color: "bg-red-100 text-red-600",
+  },
+  {
+    name: "Diarrhea",
+    icon: Droplets,
+    color: "bg-brown-100 text-brown-500",
+  },
+  {
+    name: "Constipation",
+    icon: ArrowDown,
+    color: "bg-gray-100 text-gray-600",
   },
 ];
 
