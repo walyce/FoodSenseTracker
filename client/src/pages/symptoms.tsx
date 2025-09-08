@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Heart, HelpCircle, Plus, Calendar, Clock, History, Eye } from "lucide-react";
+import { Heart, HelpCircle, Plus, Clock, History, Eye } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -15,7 +15,6 @@ import type { Symptom } from "@shared/schema";
 export default function Symptoms() {
   const [, setLocation] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
-  const [showDatePicker, setShowDatePicker] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => {
     const now = new Date();
     return now.toISOString().split('T')[0]; // YYYY-MM-DD format
@@ -63,20 +62,10 @@ export default function Symptoms() {
       name: symptomName,
       severity,
       notes: `Logged via symptoms screen`,
-      timestamp: showDatePicker ? new Date(`${selectedDate}T${selectedTime}`).toISOString() : undefined,
+      timestamp: new Date(`${selectedDate}T${selectedTime}`).toISOString(),
     });
   };
 
-  const formatDateTime = (date: string, time: string) => {
-    const dateTime = new Date(`${date}T${time}`);
-    return dateTime.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-  };
 
   const getCurrentDateTime = () => {
     return new Date().toLocaleDateString("en-US", {
@@ -100,9 +89,7 @@ export default function Symptoms() {
           </div>
           <div>
             <h1 className="font-semibold text-navy">Log Symptoms</h1>
-            <p className="text-sm text-gray-medium">
-              {showDatePicker ? formatDateTime(selectedDate, selectedTime) : getCurrentDateTime()}
-            </p>
+            <p className="text-sm text-gray-medium">{getCurrentDateTime()}</p>
           </div>
         </div>
         <Button 
@@ -120,75 +107,35 @@ export default function Symptoms() {
         {/* Date & Time Selector */}
         <Card className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
           <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center">
-                <Clock className="text-[hsl(142,25%,64%)] mr-2" size={16} />
-                <span className="font-medium text-navy">When did this occur?</span>
-              </div>
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={() => setShowDatePicker(!showDatePicker)}
-                className="text-[hsl(142,25%,64%)] hover:bg-green-50 px-2 py-1 text-sm"
-              >
-                <Calendar size={14} className="mr-1" />
-                {showDatePicker ? "Now" : "Past"}
-              </Button>
+            <div className="flex items-center mb-3">
+              <Clock className="text-[hsl(142,25%,64%)] mr-2" size={16} />
+              <span className="font-medium text-navy">When did this occur?</span>
             </div>
-            
-            {showDatePicker && (
-              <div className="flex space-x-3">
-                <div className="flex-1">
-                  <Label className="block text-sm text-gray-medium mb-2">Date</Label>
-                  <Input
-                    type="date"
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    className="w-full p-3 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
-                  />
-                </div>
-                <div className="flex-1">
-                  <Label className="block text-sm text-gray-medium mb-2">Time</Label>
-                  <Input
-                    type="time"
-                    value={selectedTime}
-                    onChange={(e) => setSelectedTime(e.target.value)}
-                    className="w-full p-3 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
-                  />
-                </div>
+            <div className="flex space-x-3">
+              <div className="flex-1">
+                <Label className="block text-sm text-gray-medium mb-2">Date</Label>
+                <Input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="w-full p-3 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
+                  data-testid="input-date"
+                />
               </div>
-            )}
-            
-            {!showDatePicker && (
-              <p className="text-sm text-gray-medium">
-                Logging for {getCurrentDateTime()}
-              </p>
-            )}
+              <div className="flex-1">
+                <Label className="block text-sm text-gray-medium mb-2">Time</Label>
+                <Input
+                  type="time"
+                  value={selectedTime}
+                  onChange={(e) => setSelectedTime(e.target.value)}
+                  className="w-full p-3 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
+                  data-testid="input-time"
+                />
+              </div>
+            </div>
           </CardContent>
         </Card>
 
-        {/* Legacy Date/Time Picker (keeping for reference) */}
-        {false && showDatePicker && (
-          <div className="mb-6">
-            <Card className="border border-[hsl(142,25%,64%)] rounded-xl">
-              <CardContent className="p-4">
-                <div className="flex items-center mb-3">
-                  <Clock className="text-[hsl(142,25%,64%)] mr-2" size={16} />
-                  <span className="font-medium text-navy">When did this occur?</span>
-                </div>
-                <div className="space-y-3">
-                  <input
-                    type="datetime-local"
-                    value={selectedDate.toISOString().slice(0, 16)}
-                    onChange={(e) => setSelectedDate(new Date(e.target.value))}
-                    className="w-full p-3 border border-light rounded-lg focus:border-[hsl(142,25%,64%)] focus:outline-none"
-                    max={new Date().toISOString().slice(0, 16)}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
 
         {/* Search */}
         <div className="mb-6">
