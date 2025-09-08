@@ -96,31 +96,77 @@ export default function Symptoms() {
             </p>
           </div>
         </div>
-        <div className="flex items-center space-x-2">
-          <Button 
-            variant="ghost" 
-            size="sm"
-            onClick={() => setShowDatePicker(!showDatePicker)}
-            className="text-[hsl(142,25%,64%)] hover:bg-green-50 px-2 py-1 text-sm"
-          >
-            <Calendar size={14} className="mr-1" />
-            {showDatePicker ? "Now" : "Past"}
-          </Button>
-          <Button 
-            variant="ghost" 
-            size="sm"
-            onClick={() => setLocation('/history?filter=symptoms')}
-            className="text-[hsl(142,25%,64%)] hover:bg-green-50 px-3 py-1 rounded-lg text-sm font-medium"
-          >
-            <Eye size={14} className="mr-1" />
-            View History
-          </Button>
-        </div>
+        <Button 
+          variant="ghost" 
+          size="sm"
+          onClick={() => setLocation('/history?filter=symptoms')}
+          className="text-[hsl(142,25%,64%)] hover:bg-green-50 px-3 py-1 rounded-lg text-sm font-medium"
+        >
+          <Eye size={16} className="mr-1" />
+          View History
+        </Button>
       </div>
 
       <div className="p-4" style={{ backgroundColor: '#F8F9FA' }}>
-        {/* Date/Time Picker */}
-        {showDatePicker && (
+        {/* Date & Time Selector */}
+        <Card className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center">
+                <Clock className="text-[hsl(142,25%,64%)] mr-2" size={16} />
+                <span className="font-medium text-navy">When did this occur?</span>
+              </div>
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setShowDatePicker(!showDatePicker)}
+                className="text-[hsl(142,25%,64%)] hover:bg-green-50 px-2 py-1 text-sm"
+              >
+                <Calendar size={14} className="mr-1" />
+                {showDatePicker ? "Now" : "Past"}
+              </Button>
+            </div>
+            
+            {showDatePicker && (
+              <div>
+                <div className="flex space-x-3 mb-3">
+                  <div className="flex-1">
+                    <label className="block text-sm text-gray-medium mb-2">Date</label>
+                    <input
+                      type="date"
+                      value={selectedDate.toISOString().split('T')[0]}
+                      onChange={(e) => setSelectedDate(new Date(e.target.value))}
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[hsl(142,25%,64%)] focus:border-transparent"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="block text-sm text-gray-medium mb-2">Time</label>
+                    <input
+                      type="time"
+                      value={selectedDate.toTimeString().slice(0, 5)}
+                      onChange={(e) => {
+                        const [hours, minutes] = e.target.value.split(':');
+                        const newDate = new Date(selectedDate);
+                        newDate.setHours(parseInt(hours), parseInt(minutes));
+                        setSelectedDate(newDate);
+                      }}
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[hsl(142,25%,64%)] focus:border-transparent"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            {!showDatePicker && (
+              <p className="text-sm text-gray-medium">
+                Logging for {getCurrentDateTime()}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Legacy Date/Time Picker (keeping for reference) */}
+        {false && showDatePicker && (
           <div className="mb-6">
             <Card className="border border-[hsl(142,25%,64%)] rounded-xl">
               <CardContent className="p-4">
