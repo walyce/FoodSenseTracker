@@ -406,7 +406,7 @@ export default function Insights() {
             ))}
 
             {/* No patterns message */}
-            {patterns.triggers.length === 0 && patterns.positives.length === 0 && patterns.investigating.length === 0 && (
+            {patternAnalysis.triggers.length === 0 && patternAnalysis.positives.length === 0 && patternAnalysis.investigating.length === 0 && (
               <Card className="bg-gray-50 border border-gray-200 rounded-xl">
                 <CardContent className="p-6 text-center">
                   <p className="text-gray-medium">
