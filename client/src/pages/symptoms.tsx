@@ -159,20 +159,27 @@ export default function Symptoms() {
         </div>
 
         {/* Recent Entries */}
-        {symptoms.length > 0 && (
-          <div className="mb-8" id="recent-entries">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-navy">Recent Entries</h3>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setLocation("/history")}
-                className="text-[hsl(142,25%,64%)] hover:text-[hsl(142,25%,54%)]"
-              >
-                <History size={16} className="mr-1" />
-                View All
-              </Button>
-            </div>
+        <div className="mb-8" id="recent-entries">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold text-navy">Recent Entries</h3>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setLocation("/history")}
+              className="text-[hsl(142,25%,64%)] hover:text-[hsl(142,25%,54%)]"
+            >
+              <History size={16} className="mr-1" />
+              View All
+            </Button>
+          </div>
+
+          {symptoms.length === 0 ? (
+            <Card className="bg-white rounded-xl border border-gray-200 shadow-sm">
+              <CardContent className="p-6 text-center">
+                <p className="text-gray-medium">No symptoms logged yet.</p>
+              </CardContent>
+            </Card>
+          ) : (
             <div className="space-y-3">
               {symptoms.slice(0, 5).map((symptom) => {
                 const severityColors = {
@@ -232,8 +239,8 @@ export default function Symptoms() {
                 );
               })}
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Add Custom Symptom */}
         <Button
