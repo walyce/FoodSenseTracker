@@ -9,17 +9,17 @@ interface EntryCardProps {
 
 export default function EntryCard({ entry }: EntryCardProps) {
   const feelingConfig = {
-    great: {
+    good: {
       icon: Smile,
       color: "bg-[hsl(142,25%,64%)]",
       textColor: "text-[hsl(142,25%,64%)]",
     },
-    okay: {
+    neutral: {
       icon: Meh,
       color: "bg-gray-light",
       textColor: "text-gray-medium",
     },
-    tired: {
+    bad: {
       icon: Frown,
       color: "bg-red-500",
       textColor: "text-red-500",
