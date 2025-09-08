@@ -300,7 +300,7 @@ export default function Insights() {
             {/* Potential Triggers */}
             {patterns.triggers.map(([food, data], index) => {
               const avgDelay = data.timeDelays.reduce((a, b) => a + b, 0) / data.timeDelays.length;
-              const uniqueSymptoms = [...new Set(data.symptoms)];
+              const uniqueSymptoms = Array.from(new Set(data.symptoms));
               
               return (
                 <Card 
@@ -562,7 +562,7 @@ export default function Insights() {
                 {selectedPattern.type === 'trigger' && (
                   <div className="bg-orange-50 p-4 rounded-lg">
                     <p className="text-sm text-gray-700 mb-3">
-                      <strong>Symptoms:</strong> {[...new Set(selectedPattern.data.symptoms)].join(', ')}
+                      <strong>Symptoms:</strong> {Array.from(new Set(selectedPattern.data.symptoms)).join(', ')}
                     </p>
                     <p className="text-sm text-gray-700 mb-3">
                       <strong>Occurrences:</strong> {selectedPattern.data.count} times
