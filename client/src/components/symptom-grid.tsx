@@ -382,7 +382,7 @@ export default function SymptomGrid({ onSymptomSelect, searchTerm, isLoading }: 
             variant="ghost"
             onClick={() => handleSymptomClick(symptom.name)}
             disabled={isLoading}
-            className="flex flex-col items-center space-y-3 p-4 h-auto hover:bg-gray-50"
+            className="flex flex-col items-center space-y-3 p-4 h-auto bg-white rounded-xl border border-gray-200 shadow-sm hover:bg-gray-50"
           >
             <div className={`w-16 h-16 rounded-full flex items-center justify-center ${symptom.color}`}>
               <Icon size={24} />
