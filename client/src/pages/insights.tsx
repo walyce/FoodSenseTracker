@@ -30,7 +30,7 @@ export default function Insights() {
     );
 
     const goodDays = recentEntries.filter(
-      (entry) => entry.feeling === "great"
+      (entry) => entry.feeling === "good"
     ).length;
 
     const totalDays = Math.max(recentEntries.length, 1);
@@ -43,7 +43,81 @@ export default function Insights() {
     };
   };
 
+  const analyzePatterns = () => {
+    if (foodEntries.length === 0 || symptoms.length === 0) {
+      return { triggers: [], positives: [], investigating: [] };
+    }
+
+    // Analyze correlations between foods and symptoms
+    const correlations = new Map<string, { 
+      symptoms: string[], 
+      count: number, 
+      averageSeverity: number,
+      timeDelays: number[]
+    }>();
+
+    // Look at symptoms that occurred within 8 hours of eating
+    symptoms.forEach(symptom => {
+      const symptomTime = new Date(symptom.timestamp!);
+      
+      foodEntries.forEach(entry => {
+        const entryTime = new Date(entry.timestamp!);
+        const timeDiff = symptomTime.getTime() - entryTime.getTime();
+        const hoursAfter = timeDiff / (1000 * 60 * 60);
+        
+        // If symptom occurred 0.5-8 hours after eating
+        if (hoursAfter >= 0.5 && hoursAfter <= 8) {
+          const foodKey = entry.description.toLowerCase();
+          
+          if (!correlations.has(foodKey)) {
+            correlations.set(foodKey, { 
+              symptoms: [], 
+              count: 0, 
+              averageSeverity: 0,
+              timeDelays: []
+            });
+          }
+          
+          const correlation = correlations.get(foodKey)!;
+          correlation.symptoms.push(symptom.name);
+          correlation.count += 1;
+          correlation.averageSeverity = ((correlation.averageSeverity * (correlation.count - 1)) + symptom.severity) / correlation.count;
+          correlation.timeDelays.push(hoursAfter);
+        }
+      });
+    });
+
+    // Find positive correlations (good feelings)
+    const positiveCorrelations = new Map<string, number>();
+    
+    foodEntries.forEach(entry => {
+      if (entry.feeling === "good") {
+        const foodKey = entry.description.toLowerCase();
+        positiveCorrelations.set(foodKey, (positiveCorrelations.get(foodKey) || 0) + 1);
+      }
+    });
+
+    // Convert to arrays and sort
+    const triggers = Array.from(correlations.entries())
+      .filter(([_, data]) => data.count >= 2 && data.averageSeverity >= 3)
+      .sort((a, b) => b[1].count - a[1].count)
+      .slice(0, 3);
+
+    const positives = Array.from(positiveCorrelations.entries())
+      .filter(([_, count]) => count >= 2)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+
+    const investigating = Array.from(correlations.entries())
+      .filter(([_, data]) => data.count === 1 || (data.count >= 2 && data.averageSeverity < 3))
+      .sort((a, b) => b[1].count - a[1].count)
+      .slice(0, 2);
+
+    return { triggers, positives, investigating };
+  };
+
   const stats = getWeeklyStats();
+  const patterns = analyzePatterns();
 
   return (
     <div className="bg-white min-h-screen pb-20">
@@ -108,84 +182,111 @@ export default function Insights() {
           <h3 className="font-semibold text-navy mb-4">Key Patterns</h3>
 
           <div className="space-y-4">
-            {/* Potential Trigger */}
-            <Card className="bg-orange-50 border border-orange-200 rounded-xl">
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex items-center">
-                    <AlertTriangle className="text-orange-500 mr-2" size={16} />
-                    <span className="font-medium text-navy">Potential Trigger</span>
-                  </div>
-                  <Button variant="ghost" size="icon">
-                    <div className="text-gray-light">›</div>
-                  </Button>
-                </div>
-                <h4 className="font-semibold text-navy mb-1">Dairy & Fatigue Connection</h4>
-                <p className="text-sm text-gray-medium mb-3">
-                  Symptoms spiked after dairy meals 3x this week. You reported feeling tired within 2-4 hours.
-                </p>
-                <div className="flex items-center space-x-4 text-sm">
-                  <Badge variant="outline" className="text-orange-600 border-orange-300">
-                    3 occurrences
-                  </Badge>
-                  <span className="text-gray-medium">2-4h delay</span>
-                </div>
-              </CardContent>
-            </Card>
+            {/* Potential Triggers */}
+            {patterns.triggers.map(([food, data], index) => {
+              const avgDelay = data.timeDelays.reduce((a, b) => a + b, 0) / data.timeDelays.length;
+              const uniqueSymptoms = [...new Set(data.symptoms)];
+              
+              return (
+                <Card key={`trigger-${index}`} className="bg-orange-50 border border-orange-200 rounded-xl">
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center">
+                        <AlertTriangle className="text-orange-500 mr-2" size={16} />
+                        <span className="font-medium text-navy">Potential Trigger</span>
+                      </div>
+                      <Button variant="ghost" size="icon">
+                        <div className="text-gray-light">›</div>
+                      </Button>
+                    </div>
+                    <h4 className="font-semibold text-navy mb-1 capitalize">
+                      {food} & {uniqueSymptoms[0]} Connection
+                    </h4>
+                    <p className="text-sm text-gray-medium mb-3">
+                      Symptoms appeared after eating {food} {data.count} time{data.count > 1 ? 's' : ''}. 
+                      Average severity: {data.averageSeverity.toFixed(1)}/5
+                    </p>
+                    <div className="flex items-center space-x-4 text-sm">
+                      <Badge variant="outline" className="text-orange-600 border-orange-300">
+                        {data.count} occurrence{data.count > 1 ? 's' : ''}
+                      </Badge>
+                      <span className="text-gray-medium">{avgDelay.toFixed(1)}h avg delay</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
 
-            {/* Positive Pattern */}
-            <Card className="bg-green-50 border border-green-200 rounded-xl">
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex items-center">
-                    <CheckCircle className="text-green-500 mr-2" size={16} />
-                    <span className="font-medium text-navy">Positive Pattern</span>
+            {/* Positive Patterns */}
+            {patterns.positives.map(([food, count], index) => (
+              <Card key={`positive-${index}`} className="bg-green-50 border border-green-200 rounded-xl">
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between mb-2">
+                    <div className="flex items-center">
+                      <CheckCircle className="text-green-500 mr-2" size={16} />
+                      <span className="font-medium text-navy">Positive Pattern</span>
+                    </div>
+                    <Button variant="ghost" size="icon">
+                      <div className="text-gray-light">›</div>
+                    </Button>
                   </div>
-                  <Button variant="ghost" size="icon">
-                    <div className="text-gray-light">›</div>
-                  </Button>
-                </div>
-                <h4 className="font-semibold text-navy mb-1">Green Vegetables Boost Energy</h4>
-                <p className="text-sm text-gray-medium mb-3">
-                  You consistently feel great after meals with leafy greens. 5 positive entries this week.
-                </p>
-                <div className="flex items-center space-x-4 text-sm">
-                  <Badge variant="outline" className="text-green-600 border-green-300">
-                    5 positive meals
-                  </Badge>
-                  <Badge variant="outline" className="text-green-600 border-green-300">
-                    Energy boost
-                  </Badge>
-                </div>
-              </CardContent>
-            </Card>
+                  <h4 className="font-semibold text-navy mb-1 capitalize">{food} Boosts Wellbeing</h4>
+                  <p className="text-sm text-gray-medium mb-3">
+                    You consistently feel good after eating {food}. {count} positive entries logged.
+                  </p>
+                  <div className="flex items-center space-x-4 text-sm">
+                    <Badge variant="outline" className="text-green-600 border-green-300">
+                      {count} positive meal{count > 1 ? 's' : ''}
+                    </Badge>
+                    <Badge variant="outline" className="text-green-600 border-green-300">
+                      Feel good
+                    </Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
 
             {/* Investigating */}
-            <Card className="bg-gray-50 border border-gray-200 rounded-xl">
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex items-center">
-                    <Search className="text-gray-500 mr-2" size={16} />
-                    <span className="font-medium text-navy">Investigating</span>
+            {patterns.investigating.map(([food, data], index) => (
+              <Card key={`investigating-${index}`} className="bg-gray-50 border border-gray-200 rounded-xl">
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between mb-2">
+                    <div className="flex items-center">
+                      <Search className="text-gray-500 mr-2" size={16} />
+                      <span className="font-medium text-navy">Investigating</span>
+                    </div>
+                    <Button variant="ghost" size="icon">
+                      <div className="text-gray-light">›</div>
+                    </Button>
                   </div>
-                  <Button variant="ghost" size="icon">
-                    <div className="text-gray-light">›</div>
-                  </Button>
-                </div>
-                <h4 className="font-semibold text-navy mb-1">Gluten Sensitivity</h4>
-                <p className="text-sm text-gray-medium mb-3">
-                  Mixed results with wheat products. Need more data to confirm correlation.
-                </p>
-                <div className="flex items-center space-x-4 text-sm">
-                  <Badge variant="outline" className="text-gray-600 border-gray-300">
-                    2 occurrences
-                  </Badge>
-                  <Badge variant="outline" className="text-blue-600 border-blue-300">
-                    Needs more data
-                  </Badge>
-                </div>
-              </CardContent>
-            </Card>
+                  <h4 className="font-semibold text-navy mb-1 capitalize">{food} Sensitivity</h4>
+                  <p className="text-sm text-gray-medium mb-3">
+                    {data.count === 1 ? "One correlation detected" : "Mixed results"} with {food}. 
+                    Need more data to confirm patterns.
+                  </p>
+                  <div className="flex items-center space-x-4 text-sm">
+                    <Badge variant="outline" className="text-gray-600 border-gray-300">
+                      {data.count} occurrence{data.count > 1 ? 's' : ''}
+                    </Badge>
+                    <Badge variant="outline" className="text-blue-600 border-blue-300">
+                      Needs more data
+                    </Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+
+            {/* No patterns message */}
+            {patterns.triggers.length === 0 && patterns.positives.length === 0 && patterns.investigating.length === 0 && (
+              <Card className="bg-gray-50 border border-gray-200 rounded-xl">
+                <CardContent className="p-6 text-center">
+                  <p className="text-gray-medium">
+                    Keep logging meals and symptoms to discover patterns. 
+                    We need more data to identify correlations.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
 
