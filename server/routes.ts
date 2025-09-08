@@ -1,12 +1,15 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+import { getStorage } from "./storage";
 import { insertFoodEntrySchema, insertSymptomSchema, insertUserSettingsSchema } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Default user ID for demo purposes
   const DEFAULT_USER_ID = "default-user";
+  
+  // Initialize storage
+  const storage = await getStorage();
 
   // Get current user
   app.get("/api/user", async (req, res) => {

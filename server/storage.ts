@@ -178,4 +178,27 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+import { DatabaseStorage } from './db-storage';
+
+// Initialize database storage and fallback to memory storage for development
+let storage: IStorage;
+
+async function initializeStorage(): Promise<IStorage> {
+  try {
+    if (process.env.DATABASE_URL) {
+      const dbStorage = new DatabaseStorage();
+      await dbStorage.initializeDefaultData();
+      console.log('✓ Database storage initialized');
+      return dbStorage;
+    }
+  } catch (error) {
+    console.warn('⚠️ Database connection failed, falling back to memory storage:', error);
+  }
+  
+  console.log('Using memory storage for development');
+  return new MemStorage();
+}
+
+// Initialize storage asynchronously
+const storagePromise = initializeStorage();
+export const getStorage = () => storagePromise;
