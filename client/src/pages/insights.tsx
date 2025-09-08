@@ -21,6 +21,14 @@ export default function Insights() {
     queryKey: ["/api/symptoms"],
   });
 
+  const { data: insights } = useQuery<any>({
+    queryKey: ["/api/insights"],
+  });
+
+  const { data: patterns = [] } = useQuery<any[]>({
+    queryKey: ["/api/patterns"],
+  });
+
   // Get consecutive tracking days
   const getConsecutiveDays = () => {
     if (foodEntries.length === 0) return 0;
@@ -205,7 +213,7 @@ export default function Insights() {
   };
 
   const stats = getWeeklyStats();
-  const patterns = analyzePatterns();
+  const patternAnalysis = analyzePatterns();
   const consecutiveDays = getConsecutiveDays();
 
   // Get progress message based on consecutive days
@@ -298,7 +306,7 @@ export default function Insights() {
 
           <div className="space-y-4">
             {/* Potential Triggers */}
-            {patterns.triggers.map(([food, data], index) => {
+            {patternAnalysis.triggers.map(([food, data], index) => {
               const avgDelay = data.timeDelays.reduce((a, b) => a + b, 0) / data.timeDelays.length;
               const uniqueSymptoms = Array.from(new Set(data.symptoms));
               
@@ -335,7 +343,7 @@ export default function Insights() {
             })}
 
             {/* Positive Patterns */}
-            {patterns.positives.map(([food, count], index) => (
+            {patternAnalysis.positives.map(([food, count], index) => (
               <Card 
                 key={`positive-${index}`} 
                 className="bg-green-50 border border-green-200 rounded-xl cursor-pointer hover:shadow-md transition-shadow"
@@ -366,7 +374,7 @@ export default function Insights() {
             ))}
 
             {/* Investigating */}
-            {patterns.investigating.map(([food, data], index) => (
+            {patternAnalysis.investigating.map(([food, data], index) => (
               <Card 
                 key={`investigating-${index}`} 
                 className="bg-gray-50 border border-gray-200 rounded-xl cursor-pointer hover:shadow-md transition-shadow"

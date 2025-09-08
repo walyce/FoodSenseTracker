@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { getStorage } from "./storage";
 import { insertFoodEntrySchema, insertSymptomSchema, insertUserSettingsSchema } from "@shared/schema";
+import { InsightsEngine } from "./insights-engine";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -119,6 +120,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid data", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to update user settings" });
+    }
+  });
+
+  // Insights endpoints
+  app.get("/api/insights", async (req, res) => {
+    try {
+      const [foodEntries, symptoms] = await Promise.all([
+        storage.getFoodEntries(DEFAULT_USER_ID),
+        storage.getSymptoms(DEFAULT_USER_ID)
+      ]);
+      
+      const insights = InsightsEngine.generateInsights(foodEntries, symptoms);
+      res.json(insights);
+    } catch (error) {
+      console.error("Insights error:", error);
+      res.status(500).json({ message: "Failed to generate insights" });
+    }
+  });
+
+  app.get("/api/patterns", async (req, res) => {
+    try {
+      const [foodEntries, symptoms] = await Promise.all([
+        storage.getFoodEntries(DEFAULT_USER_ID),
+        storage.getSymptoms(DEFAULT_USER_ID)
+      ]);
+      
+      const patterns = InsightsEngine.analyzePatterns(foodEntries, symptoms);
+      res.json(patterns);
+    } catch (error) {
+      console.error("Patterns error:", error);
+      res.status(500).json({ message: "Failed to analyze patterns" });
     }
   });
 
