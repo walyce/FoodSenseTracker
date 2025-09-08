@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Leaf, Bell, Shield, User, Accessibility } from "lucide-react";
+import { Settings as SettingsIcon, Leaf, Bell, Shield, User, Accessibility, HelpCircle } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -48,19 +48,24 @@ export default function Settings() {
   return (
     <div className="bg-white min-h-screen pb-20">
       {/* Header */}
-      <div className="flex items-center p-4 border-b border-light">
+      <div className="flex items-center justify-between p-4 border-b border-light">
+        <div className="flex items-center">
+          <div className="w-8 h-8 sage rounded-full flex items-center justify-center mr-3">
+            <SettingsIcon className="text-white text-sm" size={16} />
+          </div>
+          <div>
+            <h1 className="font-semibold text-navy">Settings</h1>
+            <p className="text-sm text-gray-medium">Manage your preferences</p>
+          </div>
+        </div>
         <Button 
           variant="ghost" 
-          size="icon"
-          onClick={() => setLocation("/diary")}
-          className="mr-4"
+          size="sm"
+          className="text-[hsl(142,25%,64%)] hover:bg-green-50 px-3 py-1 rounded-lg text-sm font-medium"
         >
-          <ArrowLeft className="text-gray-medium" size={20} />
+          <HelpCircle size={16} className="mr-1" />
+          Help
         </Button>
-        <h1 className="font-semibold text-navy flex-1">Settings</h1>
-        <div className="w-8 h-8 sage rounded-full flex items-center justify-center">
-          <Leaf className="text-white text-sm" size={16} />
-        </div>
       </div>
 
       <div className="p-4">

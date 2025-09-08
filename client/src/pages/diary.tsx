@@ -108,8 +108,14 @@ export default function Diary() {
             <p className="text-sm text-gray-medium">{getCurrentDate()}</p>
           </div>
         </div>
-        <Button variant="ghost" size="icon">
-          <User className="text-gray-medium" size={20} />
+        <Button 
+          variant="ghost" 
+          size="sm"
+          onClick={() => setLocation('/history?filter=food')}
+          className="text-[hsl(142,25%,64%)] hover:bg-green-50 px-3 py-1 rounded-lg text-sm font-medium"
+        >
+          <History size={16} className="mr-1" />
+          View All Logs
         </Button>
       </div>
 

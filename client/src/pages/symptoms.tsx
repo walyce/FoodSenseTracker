@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, HelpCircle, Plus, Calendar, Clock, History } from "lucide-react";
+import { Heart, HelpCircle, Plus, Calendar, Clock, History, Eye } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -84,33 +84,38 @@ export default function Symptoms() {
   return (
     <div className="bg-white min-h-screen">
       {/* Header */}
-      <div className="flex items-center p-4 border-b border-light">
-        <Button 
-          variant="ghost" 
-          size="icon"
-          onClick={() => setLocation("/diary")}
-          className="mr-4"
-        >
-          <ArrowLeft className="text-gray-medium" size={20} />
-        </Button>
-        <div className="flex-1">
-          <h1 className="font-semibold text-navy">Log Symptoms</h1>
-          <p className="text-sm text-gray-medium">
-            {showDatePicker ? formatDateTime(selectedDate) : getCurrentDateTime()}
-          </p>
+      <div className="flex items-center justify-between p-4 border-b border-light">
+        <div className="flex items-center">
+          <div className="w-8 h-8 sage rounded-full flex items-center justify-center mr-3">
+            <Heart className="text-white text-sm" size={16} />
+          </div>
+          <div>
+            <h1 className="font-semibold text-navy">Log Symptoms</h1>
+            <p className="text-sm text-gray-medium">
+              {showDatePicker ? formatDateTime(selectedDate) : getCurrentDateTime()}
+            </p>
+          </div>
         </div>
-        <Button 
-          variant="ghost" 
-          size="sm"
-          onClick={() => setShowDatePicker(!showDatePicker)}
-          className="mr-2 text-[hsl(142,25%,64%)]"
-        >
-          <Calendar size={16} className="mr-1" />
-          {showDatePicker ? "Now" : "Past"}
-        </Button>
-        <Button variant="ghost" size="icon">
-          <HelpCircle className="text-gray-medium" size={20} />
-        </Button>
+        <div className="flex items-center space-x-2">
+          <Button 
+            variant="ghost" 
+            size="sm"
+            onClick={() => setShowDatePicker(!showDatePicker)}
+            className="text-[hsl(142,25%,64%)] hover:bg-green-50 px-2 py-1 text-sm"
+          >
+            <Calendar size={14} className="mr-1" />
+            {showDatePicker ? "Now" : "Past"}
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="sm"
+            onClick={() => setLocation('/history?filter=symptoms')}
+            className="text-[hsl(142,25%,64%)] hover:bg-green-50 px-3 py-1 rounded-lg text-sm font-medium"
+          >
+            <Eye size={14} className="mr-1" />
+            View History
+          </Button>
+        </div>
       </div>
 
       <div className="p-4" style={{ backgroundColor: '#F8F9FA' }}>
