@@ -67,17 +67,6 @@ export default function Symptoms() {
   };
 
 
-  const getCurrentDateTime = () => {
-    return new Date().toLocaleDateString("en-US", {
-      weekday: "long",
-      month: "short",
-      day: "numeric",
-    }) + " • " + new Date().toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-  };
 
   return (
     <div className="bg-white min-h-screen">
@@ -89,7 +78,7 @@ export default function Symptoms() {
           </div>
           <div>
             <h1 className="font-semibold text-navy">Log Symptoms</h1>
-            <p className="text-sm text-gray-medium">{getCurrentDateTime()}</p>
+            <p className="text-sm text-gray-medium">Track how you feel</p>
           </div>
         </div>
         <Button 

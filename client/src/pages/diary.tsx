@@ -79,21 +79,6 @@ export default function Diary() {
     });
   };
 
-  const getCurrentTime = () => {
-    return new Date().toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-  };
-
-  const getCurrentDate = () => {
-    return new Date().toLocaleDateString("en-US", {
-      weekday: "long",
-      month: "short",
-      day: "numeric",
-    });
-  };
 
   return (
     <div className="bg-white min-h-screen pb-20">
@@ -105,7 +90,7 @@ export default function Diary() {
           </div>
           <div>
             <h1 className="font-semibold text-navy">Food Diary</h1>
-            <p className="text-sm text-gray-medium">{getCurrentDate()}</p>
+            <p className="text-sm text-gray-medium">Record what you eat</p>
           </div>
         </div>
         <Button 
