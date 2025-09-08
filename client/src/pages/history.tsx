@@ -2,12 +2,25 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, History as HistoryIcon, Filter, Camera, Utensils, AlertTriangle } from "lucide-react";
+import { ArrowLeft, History as HistoryIcon, Filter, Camera, Utensils, AlertTriangle, X, Calendar, Clock } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import type { FoodEntry, Symptom } from "@shared/schema";
 
 type FilterType = "all" | "food" | "symptoms";
+
+interface FilterOptions {
+  type: FilterType;
+  dateRange: "all" | "week" | "month" | "3months" | "custom";
+  customStartDate?: string;
+  customEndDate?: string;
+  symptoms: string[];
+  severityLevels: number[];
+  withPhotos?: boolean;
+  withoutPhotos?: boolean;
+}
 
 interface TimelineEntry {
   id: string;
@@ -19,6 +32,15 @@ interface TimelineEntry {
 export default function History() {
   const [, setLocation] = useLocation();
   const [filter, setFilter] = useState<FilterType>("all");
+  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [filters, setFilters] = useState<FilterOptions>({
+    type: "all",
+    dateRange: "all",
+    symptoms: [],
+    severityLevels: [1, 2, 3, 4, 5],
+    withPhotos: undefined,
+    withoutPhotos: undefined,
+  });
 
   const { data: foodEntries = [] } = useQuery<FoodEntry[]>({
     queryKey: ["/api/food-entries"],
@@ -59,11 +81,65 @@ export default function History() {
 
   const timelineEntries = createTimelineEntries();
 
-  // Filter entries based on selected filter
-  const filteredEntries = timelineEntries.filter((entry) => {
-    if (filter === "all") return true;
-    return entry.type === filter.replace("symptoms", "symptom");
-  });
+  // Advanced filtering logic
+  const applyFilters = (entries: TimelineEntry[]): TimelineEntry[] => {
+    return entries.filter((entry) => {
+      // Type filter
+      if (filters.type !== "all" && entry.type !== filters.type.replace("symptoms", "symptom")) {
+        return false;
+      }
+
+      // Date range filter
+      const entryDate = new Date(entry.timestamp);
+      const now = new Date();
+      
+      if (filters.dateRange !== "all") {
+        let cutoffDate: Date;
+        switch (filters.dateRange) {
+          case "week":
+            cutoffDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+            break;
+          case "month":
+            cutoffDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+            break;
+          case "3months":
+            cutoffDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+            break;
+          case "custom":
+            if (filters.customStartDate && entryDate < new Date(filters.customStartDate)) return false;
+            if (filters.customEndDate && entryDate > new Date(filters.customEndDate)) return false;
+            return true;
+          default:
+            cutoffDate = new Date(0);
+        }
+        if (entryDate < cutoffDate) return false;
+      }
+
+      // Symptom-specific filters
+      if (entry.type === "symptom") {
+        const symptom = entry.data as Symptom;
+        
+        // Severity filter
+        if (!filters.severityLevels.includes(symptom.severity)) return false;
+        
+        // Specific symptoms filter
+        if (filters.symptoms.length > 0 && !filters.symptoms.includes(symptom.name)) return false;
+      }
+
+      // Food entry filters
+      if (entry.type === "food") {
+        const foodEntry = entry.data as FoodEntry;
+        
+        // Photo filters
+        if (filters.withPhotos === true && !foodEntry.photoUrl) return false;
+        if (filters.withoutPhotos === true && foodEntry.photoUrl) return false;
+      }
+
+      return true;
+    });
+  };
+
+  const filteredEntries = applyFilters(timelineEntries);
 
   // Group entries by date
   const groupEntriesByDate = (entries: TimelineEntry[]) => {
@@ -207,7 +283,11 @@ export default function History() {
             <p className="text-sm text-gray-medium">Your complete timeline</p>
           </div>
         </div>
-        <Button variant="ghost" size="icon">
+        <Button 
+          variant="ghost" 
+          size="icon"
+          onClick={() => setShowFilterModal(true)}
+        >
           <Filter className="text-gray-medium" size={20} />
         </Button>
       </div>
@@ -217,9 +297,9 @@ export default function History() {
         <div className="flex space-x-2 mb-6">
           <Button 
             size="sm"
-            onClick={() => setFilter("all")}
+            onClick={() => setFilters({...filters, type: "all"})}
             className={`px-4 py-2 rounded-lg font-medium ${
-              filter === "all" 
+              filters.type === "all" 
                 ? "sage text-white" 
                 : "bg-white text-gray-medium border border-gray-200"
             }`}
@@ -228,9 +308,9 @@ export default function History() {
           </Button>
           <Button 
             size="sm"
-            onClick={() => setFilter("food")}
+            onClick={() => setFilters({...filters, type: "food"})}
             className={`px-4 py-2 rounded-lg font-medium ${
-              filter === "food" 
+              filters.type === "food" 
                 ? "sage text-white" 
                 : "bg-white text-gray-medium border border-gray-200"
             }`}
@@ -239,9 +319,9 @@ export default function History() {
           </Button>
           <Button 
             size="sm"
-            onClick={() => setFilter("symptoms")}
+            onClick={() => setFilters({...filters, type: "symptoms"})}
             className={`px-4 py-2 rounded-lg font-medium ${
-              filter === "symptoms" 
+              filters.type === "symptoms" 
                 ? "sage text-white" 
                 : "bg-white text-gray-medium border border-gray-200"
             }`}
@@ -282,6 +362,140 @@ export default function History() {
           </div>
         )}
       </div>
+
+      {/* Filter Modal */}
+      {showFilterModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
+          <Card className="bg-white rounded-t-xl w-full max-h-[80vh] overflow-y-auto">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="font-semibold text-navy text-lg">Filter Options</h3>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowFilterModal(false)}
+                >
+                  <X size={20} />
+                </Button>
+              </div>
+
+              <div className="space-y-6">
+                {/* Date Range */}
+                <div>
+                  <Label className="font-medium text-navy mb-3 block">Date Range</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { value: "all", label: "All Time" },
+                      { value: "week", label: "Last Week" },
+                      { value: "month", label: "Last Month" },
+                      { value: "3months", label: "Last 3 Months" },
+                    ].map((option) => (
+                      <Button
+                        key={option.value}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setFilters({...filters, dateRange: option.value as any})}
+                        className={`${
+                          filters.dateRange === option.value
+                            ? "sage text-white border-[hsl(142,25%,64%)]"
+                            : "bg-white"
+                        }`}
+                      >
+                        {option.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Severity Levels (for symptoms) */}
+                <div>
+                  <Label className="font-medium text-navy mb-3 block">Symptom Severity</Label>
+                  <div className="grid grid-cols-5 gap-2">
+                    {[1, 2, 3, 4, 5].map((level) => {
+                      const labels = ["Very Low", "Low", "Moderate", "High", "Very High"];
+                      const isSelected = filters.severityLevels.includes(level);
+                      return (
+                        <Button
+                          key={level}
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const newLevels = isSelected
+                              ? filters.severityLevels.filter(l => l !== level)
+                              : [...filters.severityLevels, level];
+                            setFilters({...filters, severityLevels: newLevels});
+                          }}
+                          className={`text-xs p-2 ${
+                            isSelected
+                              ? "sage text-white border-[hsl(142,25%,64%)]"
+                              : "bg-white"
+                          }`}
+                        >
+                          <div className="text-center">
+                            <div className="font-bold">{level}</div>
+                            <div className="text-xs">{labels[level - 1]}</div>
+                          </div>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Photo Filters */}
+                <div>
+                  <Label className="font-medium text-navy mb-3 block">Food Photos</Label>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">With photos only</span>
+                      <Switch
+                        checked={filters.withPhotos === true}
+                        onCheckedChange={(checked) =>
+                          setFilters({...filters, withPhotos: checked ? true : undefined, withoutPhotos: checked ? undefined : filters.withoutPhotos})
+                        }
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">Without photos only</span>
+                      <Switch
+                        checked={filters.withoutPhotos === true}
+                        onCheckedChange={(checked) =>
+                          setFilters({...filters, withoutPhotos: checked ? true : undefined, withPhotos: checked ? undefined : filters.withPhotos})
+                        }
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex space-x-3 pt-4">
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => {
+                      setFilters({
+                        type: "all",
+                        dateRange: "all",
+                        symptoms: [],
+                        severityLevels: [1, 2, 3, 4, 5],
+                        withPhotos: undefined,
+                        withoutPhotos: undefined,
+                      });
+                    }}
+                  >
+                    Clear All
+                  </Button>
+                  <Button
+                    className="flex-1 sage text-white"
+                    onClick={() => setShowFilterModal(false)}
+                  >
+                    Apply Filters
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
