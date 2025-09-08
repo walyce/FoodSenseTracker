@@ -1,11 +1,18 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Leaf, User, Star, AlertTriangle, CheckCircle, Search, TrendingUp } from "lucide-react";
+import { Leaf, User, Star, AlertTriangle, CheckCircle, Search, TrendingUp, ChevronRight, X, History as HistoryIcon, Eye } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import type { FoodEntry, Symptom } from "@shared/schema";
 
 export default function Insights() {
+  const [, setLocation] = useLocation();
+  const [activeTab, setActiveTab] = useState<"all" | "week" | "symptoms">("all");
+  const [selectedPattern, setSelectedPattern] = useState<any>(null);
+  const [showPatternDetail, setShowPatternDetail] = useState(false);
+
   const { data: foodEntries = [] } = useQuery<FoodEntry[]>({
     queryKey: ["/api/food-entries"],
   });
@@ -13,6 +20,34 @@ export default function Insights() {
   const { data: symptoms = [] } = useQuery<Symptom[]>({
     queryKey: ["/api/symptoms"],
   });
+
+  // Get consecutive tracking days
+  const getConsecutiveDays = () => {
+    if (foodEntries.length === 0) return 0;
+    
+    const today = new Date();
+    const dates = foodEntries
+      .map(entry => new Date(entry.timestamp!).toDateString())
+      .filter((date, index, arr) => arr.indexOf(date) === index)
+      .sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+    
+    let consecutiveDays = 0;
+    let currentDate = new Date(today);
+    
+    for (let i = 0; i < dates.length; i++) {
+      const entryDate = new Date(dates[i]);
+      const diffInDays = Math.floor((currentDate.getTime() - entryDate.getTime()) / (1000 * 60 * 60 * 24));
+      
+      if (diffInDays === consecutiveDays) {
+        consecutiveDays++;
+        currentDate = entryDate;
+      } else {
+        break;
+      }
+    }
+    
+    return consecutiveDays;
+  };
 
   const getWeeklyStats = () => {
     const weekAgo = new Date();
@@ -43,8 +78,61 @@ export default function Insights() {
     };
   };
 
+  // Navigation functions
+  const navigateToHistory = (filters?: any) => {
+    // Navigate to history page with optional filters
+    setLocation('/history');
+  };
+
+  const handlePatternClick = (patternType: string, food: string, data: any) => {
+    setSelectedPattern({
+      type: patternType,
+      food,
+      data,
+      id: `${patternType}-${food.replace(/\s+/g, '-')}`
+    });
+    setShowPatternDetail(true);
+  };
+
+  const handleWeeklyStatClick = (statType: 'meals' | 'triggers' | 'goodDays') => {
+    switch (statType) {
+      case 'meals':
+        navigateToHistory({ dateRange: 'week', type: 'all' });
+        break;
+      case 'triggers':
+        navigateToHistory({ dateRange: 'week', severityLevels: [4, 5] });
+        break;
+      case 'goodDays':
+        navigateToHistory({ dateRange: 'week' });
+        break;
+    }
+  };
+
+  // Filter data based on active tab
+  const getFilteredData = () => {
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+
+    switch (activeTab) {
+      case 'week':
+        return {
+          foodEntries: foodEntries.filter(entry => new Date(entry.timestamp!) > weekAgo),
+          symptoms: symptoms.filter(symptom => new Date(symptom.timestamp!) > weekAgo)
+        };
+      case 'symptoms':
+        return {
+          foodEntries,
+          symptoms: symptoms.filter(symptom => symptom.severity >= 3)
+        };
+      default:
+        return { foodEntries, symptoms };
+    }
+  };
+
   const analyzePatterns = () => {
-    if (foodEntries.length === 0 || symptoms.length === 0) {
+    const { foodEntries: filteredFoodEntries, symptoms: filteredSymptoms } = getFilteredData();
+    
+    if (filteredFoodEntries.length === 0 || filteredSymptoms.length === 0) {
       return { triggers: [], positives: [], investigating: [] };
     }
 
@@ -57,10 +145,10 @@ export default function Insights() {
     }>();
 
     // Look at symptoms that occurred within 8 hours of eating
-    symptoms.forEach(symptom => {
+    filteredSymptoms.forEach(symptom => {
       const symptomTime = new Date(symptom.timestamp!);
       
-      foodEntries.forEach(entry => {
+      filteredFoodEntries.forEach(entry => {
         const entryTime = new Date(entry.timestamp!);
         const timeDiff = symptomTime.getTime() - entryTime.getTime();
         const hoursAfter = timeDiff / (1000 * 60 * 60);
@@ -90,7 +178,7 @@ export default function Insights() {
     // Find positive correlations (good feelings)
     const positiveCorrelations = new Map<string, number>();
     
-    foodEntries.forEach(entry => {
+    filteredFoodEntries.forEach(entry => {
       if (entry.feeling === "good") {
         const foodKey = entry.description.toLowerCase();
         positiveCorrelations.set(foodKey, (positiveCorrelations.get(foodKey) || 0) + 1);
@@ -118,6 +206,14 @@ export default function Insights() {
 
   const stats = getWeeklyStats();
   const patterns = analyzePatterns();
+  const consecutiveDays = getConsecutiveDays();
+
+  // Get progress message based on consecutive days
+  const getProgressMessage = () => {
+    if (consecutiveDays === 0) return "Start your journey!";
+    if (consecutiveDays <= 6) return `Building insights... ${consecutiveDays} days logged`;
+    return "You're learning your triggers!";
+  };
 
   return (
     <div className="bg-white min-h-screen pb-20">
@@ -132,8 +228,14 @@ export default function Insights() {
             <p className="text-sm text-gray-medium">Your food patterns</p>
           </div>
         </div>
-        <Button variant="ghost" size="icon">
-          <User className="text-gray-medium" size={20} />
+        <Button 
+          variant="ghost" 
+          size="sm"
+          onClick={() => navigateToHistory()}
+          className="text-[hsl(142,25%,64%)] hover:bg-green-50 px-3 py-1 rounded-lg text-sm font-medium"
+        >
+          <HistoryIcon size={16} className="mr-1" />
+          View All History
         </Button>
       </div>
 
@@ -144,9 +246,9 @@ export default function Insights() {
             <div className="flex items-center">
               <Star className="text-[hsl(142,25%,64%)] mr-3" size={20} />
               <div>
-                <h3 className="font-medium text-navy">You're learning your triggers!</h3>
+                <h3 className="font-medium text-navy">{getProgressMessage()}</h3>
                 <p className="text-sm text-gray-medium">
-                  {foodEntries.length} days of consistent tracking
+                  {consecutiveDays} days of consistent tracking
                 </p>
               </div>
             </div>
@@ -157,21 +259,34 @@ export default function Insights() {
         <div className="flex space-x-2 mb-6">
           <Button 
             size="sm"
-            className="px-4 py-2 sage text-white rounded-lg font-medium"
+            onClick={() => setActiveTab("all")}
+            className={`px-4 py-2 rounded-lg font-medium ${
+              activeTab === "all" 
+                ? "sage text-white" 
+                : "bg-gray-100 text-gray-medium hover:bg-gray-200"
+            }`}
           >
             All Time
           </Button>
           <Button 
-            variant="outline"
             size="sm"
-            className="px-4 py-2 bg-gray-100 text-gray-medium rounded-lg"
+            onClick={() => setActiveTab("week")}
+            className={`px-4 py-2 rounded-lg font-medium ${
+              activeTab === "week" 
+                ? "sage text-white" 
+                : "bg-gray-100 text-gray-medium hover:bg-gray-200"
+            }`}
           >
             This Week
           </Button>
           <Button 
-            variant="outline"
             size="sm"
-            className="px-4 py-2 bg-gray-100 text-gray-medium rounded-lg"
+            onClick={() => setActiveTab("symptoms")}
+            className={`px-4 py-2 rounded-lg font-medium ${
+              activeTab === "symptoms" 
+                ? "sage text-white" 
+                : "bg-gray-100 text-gray-medium hover:bg-gray-200"
+            }`}
           >
             Symptoms
           </Button>
@@ -188,16 +303,18 @@ export default function Insights() {
               const uniqueSymptoms = [...new Set(data.symptoms)];
               
               return (
-                <Card key={`trigger-${index}`} className="bg-orange-50 border border-orange-200 rounded-xl">
+                <Card 
+                  key={`trigger-${index}`} 
+                  className="bg-orange-50 border border-orange-200 rounded-xl cursor-pointer hover:shadow-md transition-shadow"
+                  onClick={() => handlePatternClick("trigger", food, data)}
+                >
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center">
                         <AlertTriangle className="text-orange-500 mr-2" size={16} />
                         <span className="font-medium text-navy">Potential Trigger</span>
                       </div>
-                      <Button variant="ghost" size="icon">
-                        <div className="text-gray-light">›</div>
-                      </Button>
+                      <ChevronRight className="text-gray-400" size={16} />
                     </div>
                     <h4 className="font-semibold text-navy mb-1 capitalize">
                       {food} & {uniqueSymptoms[0]} Connection
@@ -219,16 +336,18 @@ export default function Insights() {
 
             {/* Positive Patterns */}
             {patterns.positives.map(([food, count], index) => (
-              <Card key={`positive-${index}`} className="bg-green-50 border border-green-200 rounded-xl">
+              <Card 
+                key={`positive-${index}`} 
+                className="bg-green-50 border border-green-200 rounded-xl cursor-pointer hover:shadow-md transition-shadow"
+                onClick={() => handlePatternClick("positive", food, { count })}
+              >
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between mb-2">
                     <div className="flex items-center">
                       <CheckCircle className="text-green-500 mr-2" size={16} />
                       <span className="font-medium text-navy">Positive Pattern</span>
                     </div>
-                    <Button variant="ghost" size="icon">
-                      <div className="text-gray-light">›</div>
-                    </Button>
+                    <ChevronRight className="text-gray-400" size={16} />
                   </div>
                   <h4 className="font-semibold text-navy mb-1 capitalize">{food} Boosts Wellbeing</h4>
                   <p className="text-sm text-gray-medium mb-3">
@@ -248,16 +367,18 @@ export default function Insights() {
 
             {/* Investigating */}
             {patterns.investigating.map(([food, data], index) => (
-              <Card key={`investigating-${index}`} className="bg-gray-50 border border-gray-200 rounded-xl">
+              <Card 
+                key={`investigating-${index}`} 
+                className="bg-gray-50 border border-gray-200 rounded-xl cursor-pointer hover:shadow-md transition-shadow"
+                onClick={() => handlePatternClick("investigating", food, data)}
+              >
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between mb-2">
                     <div className="flex items-center">
                       <Search className="text-gray-500 mr-2" size={16} />
                       <span className="font-medium text-navy">Investigating</span>
                     </div>
-                    <Button variant="ghost" size="icon">
-                      <div className="text-gray-light">›</div>
-                    </Button>
+                    <ChevronRight className="text-gray-400" size={16} />
                   </div>
                   <h4 className="font-semibold text-navy mb-1 capitalize">{food} Sensitivity</h4>
                   <p className="text-sm text-gray-medium mb-3">
@@ -296,25 +417,45 @@ export default function Insights() {
             <h3 className="font-semibold text-navy mb-4">This Week's Summary</h3>
 
             <div className="grid grid-cols-3 gap-4 text-center">
-              <div>
+              <button 
+                onClick={() => handleWeeklyStatClick('meals')}
+                className="hover:bg-gray-50 rounded-lg p-2 transition-colors"
+              >
                 <div className="text-2xl font-bold text-gray-medium">{stats.mealsLogged}</div>
                 <div className="text-sm text-gray-medium">Meals logged</div>
-              </div>
-              <div>
+              </button>
+              <button 
+                onClick={() => handleWeeklyStatClick('triggers')}
+                className="hover:bg-gray-50 rounded-lg p-2 transition-colors"
+              >
                 <div className="text-2xl font-bold text-orange-500">{stats.triggerAlerts}</div>
                 <div className="text-sm text-gray-medium">Trigger alerts</div>
-              </div>
-              <div>
+              </button>
+              <button 
+                onClick={() => handleWeeklyStatClick('goodDays')}
+                className="hover:bg-gray-50 rounded-lg p-2 transition-colors"
+              >
                 <div className="text-2xl font-bold text-green-500">{stats.goodDaysPercentage}%</div>
                 <div className="text-sm text-gray-medium">Good days</div>
-              </div>
+              </button>
             </div>
           </CardContent>
         </Card>
 
         {/* Recent Symptoms */}
         <div className="mb-6">
-          <h3 className="font-semibold text-navy mb-4">Recent Symptoms</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold text-navy">Recent Symptoms</h3>
+            <Button 
+              variant="ghost"
+              size="sm"
+              onClick={() => setLocation('/history?filter=symptoms')}
+              className="text-[hsl(142,25%,64%)] hover:bg-green-50 px-2 py-1 text-sm"
+            >
+              <Eye size={14} className="mr-1" />
+              View All
+            </Button>
+          </div>
 
           {symptoms.length === 0 ? (
             <Card className="border border-light rounded-xl">
@@ -385,6 +526,92 @@ export default function Insights() {
           )}
         </div>
       </div>
+
+      {/* Pattern Detail Modal */}
+      {showPatternDetail && selectedPattern && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
+          <Card className="bg-white rounded-t-xl w-full max-h-[80vh] overflow-y-auto">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="font-semibold text-navy text-lg">Pattern Details</h3>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowPatternDetail(false)}
+                >
+                  <X size={20} />
+                </Button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <h4 className="font-semibold text-navy text-xl mb-2 capitalize">
+                    {selectedPattern.food} Pattern
+                  </h4>
+                  <Badge className={`${
+                    selectedPattern.type === 'trigger' ? 'bg-orange-100 text-orange-700' :
+                    selectedPattern.type === 'positive' ? 'bg-green-100 text-green-700' :
+                    'bg-gray-100 text-gray-700'
+                  }`}>
+                    {selectedPattern.type === 'trigger' ? 'Potential Trigger' :
+                     selectedPattern.type === 'positive' ? 'Positive Pattern' :
+                     'Under Investigation'}
+                  </Badge>
+                </div>
+
+                {selectedPattern.type === 'trigger' && (
+                  <div className="bg-orange-50 p-4 rounded-lg">
+                    <p className="text-sm text-gray-700 mb-3">
+                      <strong>Symptoms:</strong> {[...new Set(selectedPattern.data.symptoms)].join(', ')}
+                    </p>
+                    <p className="text-sm text-gray-700 mb-3">
+                      <strong>Occurrences:</strong> {selectedPattern.data.count} times
+                    </p>
+                    <p className="text-sm text-gray-700 mb-3">
+                      <strong>Average Severity:</strong> {selectedPattern.data.averageSeverity?.toFixed(1)}/5
+                    </p>
+                    <p className="text-sm text-gray-700">
+                      <strong>Typical Delay:</strong> {selectedPattern.data.timeDelays ? 
+                        (selectedPattern.data.timeDelays.reduce((a: number, b: number) => a + b, 0) / selectedPattern.data.timeDelays.length).toFixed(1) 
+                        : 'N/A'} hours after eating
+                    </p>
+                  </div>
+                )}
+
+                {selectedPattern.type === 'positive' && (
+                  <div className="bg-green-50 p-4 rounded-lg">
+                    <p className="text-sm text-gray-700">
+                      You've logged {selectedPattern.data.count} positive meals with {selectedPattern.food}. 
+                      This food consistently makes you feel good and could be a great addition to your regular diet.
+                    </p>
+                  </div>
+                )}
+
+                {selectedPattern.type === 'investigating' && (
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <p className="text-sm text-gray-700">
+                      We've detected some correlations with {selectedPattern.food}, but need more data to confirm. 
+                      Keep logging your meals and symptoms to help us identify clear patterns.
+                    </p>
+                  </div>
+                )}
+
+                <div className="pt-4">
+                  <Button
+                    className="w-full sage text-white"
+                    onClick={() => {
+                      setShowPatternDetail(false);
+                      navigateToHistory();
+                    }}
+                  >
+                    View Related Entries in History
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

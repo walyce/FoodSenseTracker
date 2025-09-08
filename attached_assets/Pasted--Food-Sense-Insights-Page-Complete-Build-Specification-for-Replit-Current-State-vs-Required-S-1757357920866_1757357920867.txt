@@ -1,0 +1,313 @@
+# Food Sense Insights Page - Complete Build Specification for Replit
+
+## Current State vs Required State
+
+### ✅ KEEP (Working Elements)
+- Existing header with title "Insights" and "Your food patterns" subtitle
+- Bottom navigation structure 
+- Basic page layout and routing
+- Empty state messaging framework
+- Separate History page for detailed data exploration
+
+### ❌ REMOVE/REPLACE (Not Working)
+- Current broken tap interactions on pattern cards
+- Static placeholder content in Key Patterns section
+- Non-functional filter tabs
+- Static weekly summary numbers
+
+### 🔗 NEW INTEGRATION NEEDS
+- **"View All History" button** linking to History page
+- **Smart filtering** between Insights patterns and History data
+- **Cross-page navigation** from pattern cards to specific History entries
+
+## Section-by-Section Functionality Requirements
+
+---
+
+## 1. PROGRESS BANNER SECTION
+
+### Build Requirements:
+```jsx
+<ProgressBanner>
+  <Background: Light green rounded rectangle />
+  <Star icon />
+  <MainText: "You're learning your triggers!" />
+  <SubText: "{X} days of consistent tracking" />
+</ProgressBanner>
+```
+
+### Functionality:
+- **Dynamic text**: Calculate consecutive tracking days from user data
+- **Conditional states**:
+  - 0 days: "Start your journey!"
+  - 1-6 days: "Building insights... {X} days logged"
+  - 7+ days: "You're learning your triggers! {X} days of consistent tracking"
+- **No tap interactions** (display only)
+
+---
+
+## 2. FILTER TABS SECTION
+
+### Build Requirements:
+```jsx
+<FilterTabs>
+  <Tab active={true}>All Time</Tab>
+  <Tab>This Week</Tab>
+  <Tab>Symptoms</Tab>
+</FilterTabs>
+```
+
+### Functionality:
+- **Tab switching**: Update active state visually
+- **Content filtering**: Change data shown in patterns and symptoms sections below
+- **Filter logic**:
+  - **All Time**: Show all historical patterns and symptoms
+  - **This Week**: Show only last 7 days of patterns
+  - **Symptoms**: Show symptom-focused analysis (group insights by symptom type)
+- **Note**: This is different from History page filters - focuses on AI insights rather than raw data
+
+---
+
+## 3. KEY PATTERNS SECTION
+
+### Build Requirements:
+```jsx
+<KeyPatterns>
+  <SectionTitle>Key Patterns</SectionTitle>
+  
+  {/* Pattern Card Type 1: Potential Trigger */}
+  <PatternCard type="trigger">
+    <LeftBorder color="orange" />
+    <Header>
+      <WarningIcon />
+      <Label>Potential Trigger</Label>
+      <ChevronRight />
+    </Header>
+    <Title>Dairy & Fatigue Connection</Title>
+    <Description>Symptoms spiked after dairy meals 3x this week...</Description>
+    <Metrics>
+      <Badge>3 occurrences</Badge>
+      <Badge>2-4h delay</Badge>
+    </Metrics>
+  </PatternCard>
+
+  {/* Pattern Card Type 2: Positive Pattern */}
+  <PatternCard type="positive">
+    <LeftBorder color="green" />
+    {/* Similar structure with different content */}
+  </PatternCard>
+
+  {/* Pattern Card Type 3: Investigating */}
+  <PatternCard type="investigating">
+    <LeftBorder color="gray" />
+    {/* Similar structure with different content */}
+  </PatternCard>
+</KeyPatterns>
+```
+
+### Functionality:
+- **Pattern card tap** → Navigate to detailed pattern analysis modal/page
+- **"View related entries" button** → Navigate to History page with pre-filtered results
+- **Dynamic content**: Generate patterns from user's food/symptom data
+- **Empty state**: When no patterns detected, show "Keep logging meals and symptoms to discover patterns..."
+- **Pattern detection algorithm**: 
+  - Analyze correlations between foods and symptoms
+  - Calculate confidence scores based on frequency
+  - Identify delayed reactions (2-6 hour windows)
+  - Pull from ALL History data, not just recent entries
+
+### Data Requirements:
+```javascript
+patterns: [
+  {
+    id: "dairy_fatigue",
+    type: "trigger" | "positive" | "investigating",
+    confidence: "high" | "medium" | "low",
+    foodItem: "dairy",
+    outcome: "fatigue", 
+    occurrences: 3,
+    delayTime: "2-4h",
+    description: "Symptoms spiked after dairy meals...",
+    lastSeen: "2025-01-15"
+  }
+]
+```
+
+---
+
+## 4. WEEKLY SUMMARY SECTION
+
+### Build Requirements:
+```jsx
+<WeeklySummary>
+  <SectionTitle>This Week's Summary</SectionTitle>
+  <SummaryCard>
+    <MetricBox>
+      <Number color="green">21</Number>
+      <Label>Meals logged</Label>
+    </MetricBox>
+    <MetricBox>
+      <Number color="orange">3</Number>
+      <Label>Trigger alerts</Label>
+    </MetricBox>
+    <MetricBox>
+      <Number color="green">85%</Number>
+      <Label>Good days</Label>
+    </MetricBox>
+  </SummaryCard>
+</WeeklySummary>
+```
+
+### Functionality:
+- **Each metric tap** → Show detailed breakdown
+  - **Meals logged**: Navigate to History page filtered to current week
+  - **Trigger alerts**: Show list of specific trigger events with "View in History" links
+  - **Good days**: Show calendar view with "View details in History" option
+- **Dynamic calculations**: 
+  - Count meals logged in last 7 days from History data
+  - Count trigger pattern occurrences
+  - Calculate percentage of symptom-free days
+
+---
+
+## 5. RECENT SYMPTOMS SECTION
+
+### Build Requirements:
+```jsx
+<RecentSymptoms>
+  <SectionTitle>Recent Symptoms</SectionTitle>
+  
+  <SymptomCard severity="high">
+    <Emoji>😴</Emoji>
+    <Content>
+      <MainText>Fatigue</MainText>
+      <TimeText>Today, 3:30 PM • After cheese sandwich</TimeText>
+    </Content>
+    <SeverityBadge color="red">High</SeverityBadge>
+  </SymptomCard>
+
+  <SymptomCard severity="low">
+    <Emoji>😐</Emoji>
+    <Content>
+      <MainText>Mild bloating</MainText>
+      <TimeText>Yesterday, 8:00 PM • After pasta dinner</TimeText>
+    </Content>
+    <SeverityBadge color="gray">Low</SeverityBadge>
+  </SymptomCard>
+
+  <SymptomCard severity="positive">
+    <Emoji>⚡</Emoji>
+    <Content>
+      <MainText>Energized</MainText>
+      <TimeText>Yesterday, 1:00 PM • After quinoa salad</TimeText>
+    </Content>
+    <SeverityBadge color="green">Good</SeverityBadge>
+  </SymptomCard>
+</RecentSymptoms>
+```
+
+### Functionality:
+- **Symptom card tap** → Navigate to that specific diary entry OR History page filtered to that symptom
+- **Show last 5-10 symptoms** chronologically  
+- **Auto-link to foods**: Show "After [food]" when correlation exists
+- **Empty state**: "No symptoms logged yet"
+- **"View All Symptoms" button** → Navigate to History page with "Symptoms Only" filter active
+
+---
+
+## Cross-Page Navigation Requirements
+
+### From Insights → History:
+- **"View All History" button** in header or after Recent Symptoms
+- **Pattern detail view** → "See all related entries" → History filtered by food/symptom
+- **Weekly Summary metrics** → History with appropriate filters
+- **Recent Symptoms "View All"** → History with "Symptoms Only" active
+
+### From History → Insights:
+- **"View Patterns" button** in History header
+- **After applying filters** → "See insights for this data" option
+
+---
+
+## Required API Endpoints
+
+### GET /api/insights
+```javascript
+{
+  userProgress: {
+    consecutiveDays: 7,
+    totalMeals: 45,
+    totalSymptoms: 12
+  },
+  patterns: [...], // Detected correlations
+  weeklyStats: {
+    mealsLogged: 21,
+    triggerAlerts: 3,
+    goodDaysPercentage: 85
+  },
+  recentSymptoms: [...] // Last 10 symptoms with context
+}
+```
+
+### GET /api/insights/pattern/{patternId}
+```javascript
+{
+  patternId: "dairy_fatigue",
+  detailedTimeline: [...],
+  recommendations: [...],
+  relatedEntries: [...]
+}
+```
+
+---
+
+## State Management Required
+
+```javascript
+const [activeTab, setActiveTab] = useState('All Time');
+const [patterns, setPatterns] = useState([]);
+const [weeklyStats, setWeeklyStats] = useState({});
+const [recentSymptoms, setRecentSymptoms] = useState([]);
+const [loading, setLoading] = useState(true);
+const [selectedPattern, setSelectedPattern] = useState(null);
+```
+
+---
+
+## Development Priority Order
+
+### Phase 1: Core Display (Week 1)
+1. Build static layout matching Figma design exactly
+2. Implement tab switching functionality  
+3. Add sample data to test all states
+4. Fix broken tap interactions
+
+### Phase 2: Data Integration (Week 2)
+1. Connect to real user data
+2. Implement pattern detection logic
+3. Add dynamic content loading
+4. Build metric calculations
+
+### Phase 3: Interactions (Week 3) 
+1. Create pattern detail views
+2. Add symptom card navigation
+3. Implement weekly summary drill-downs
+4. Add loading and error states
+
+### Phase 4: Polish (Week 4)
+1. Add animations and micro-interactions
+2. Optimize performance
+3. Add accessibility features
+4. Cross-device testing
+
+---
+
+## Key Success Criteria
+
+- **All pattern cards are tappable** (currently broken)
+- **Filter tabs change content** dynamically
+- **Weekly summary metrics** link to History page appropriately
+- **Cross-page navigation** works smoothly between Insights and History
+- **Pattern detection** analyzes all historical data, not just recent entries
+- **Empty states** guide users on next steps
+- **Performance** loads quickly even with large datasets
