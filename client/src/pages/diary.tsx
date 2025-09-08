@@ -123,7 +123,10 @@ export default function Diary() {
         {/* Date & Time Selector */}
         <Card className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6">
           <CardContent className="p-4">
-            <Label className="block font-medium text-navy mb-3">When did you eat this?</Label>
+            <div className="flex items-center mb-3">
+              <Clock className="text-[hsl(142,25%,64%)] mr-2" size={16} />
+              <span className="font-medium text-navy">When did you eat this?</span>
+            </div>
             <div className="flex space-x-3">
               <div className="flex-1">
                 <Label className="block text-sm text-gray-medium mb-2">Date</Label>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Heart, HelpCircle, Plus, Calendar, Clock, History, Eye } from "lucide-react";
@@ -15,7 +16,14 @@ export default function Symptoms() {
   const [, setLocation] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const now = new Date();
+    return now.toISOString().split('T')[0]; // YYYY-MM-DD format
+  });
+  const [selectedTime, setSelectedTime] = useState(() => {
+    const now = new Date();
+    return now.toTimeString().slice(0, 5); // HH:MM format
+  });
   const { toast } = useToast();
 
   const { data: symptoms = [] } = useQuery<Symptom[]>({
@@ -55,12 +63,13 @@ export default function Symptoms() {
       name: symptomName,
       severity,
       notes: `Logged via symptoms screen`,
-      timestamp: showDatePicker ? selectedDate.toISOString() : undefined,
+      timestamp: showDatePicker ? new Date(`${selectedDate}T${selectedTime}`).toISOString() : undefined,
     });
   };
 
-  const formatDateTime = (date: Date) => {
-    return date.toLocaleDateString("en-US", {
+  const formatDateTime = (date: string, time: string) => {
+    const dateTime = new Date(`${date}T${time}`);
+    return dateTime.toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
       hour: "numeric",
@@ -92,7 +101,7 @@ export default function Symptoms() {
           <div>
             <h1 className="font-semibold text-navy">Log Symptoms</h1>
             <p className="text-sm text-gray-medium">
-              {showDatePicker ? formatDateTime(selectedDate) : getCurrentDateTime()}
+              {showDatePicker ? formatDateTime(selectedDate, selectedTime) : getCurrentDateTime()}
             </p>
           </div>
         </div>
@@ -128,31 +137,24 @@ export default function Symptoms() {
             </div>
             
             {showDatePicker && (
-              <div>
-                <div className="flex space-x-3 mb-3">
-                  <div className="flex-1">
-                    <label className="block text-sm text-gray-medium mb-2">Date</label>
-                    <input
-                      type="date"
-                      value={selectedDate.toISOString().split('T')[0]}
-                      onChange={(e) => setSelectedDate(new Date(e.target.value))}
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[hsl(142,25%,64%)] focus:border-transparent"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <label className="block text-sm text-gray-medium mb-2">Time</label>
-                    <input
-                      type="time"
-                      value={selectedDate.toTimeString().slice(0, 5)}
-                      onChange={(e) => {
-                        const [hours, minutes] = e.target.value.split(':');
-                        const newDate = new Date(selectedDate);
-                        newDate.setHours(parseInt(hours), parseInt(minutes));
-                        setSelectedDate(newDate);
-                      }}
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[hsl(142,25%,64%)] focus:border-transparent"
-                    />
-                  </div>
+              <div className="flex space-x-3">
+                <div className="flex-1">
+                  <Label className="block text-sm text-gray-medium mb-2">Date</Label>
+                  <Input
+                    type="date"
+                    value={selectedDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    className="w-full p-3 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
+                  />
+                </div>
+                <div className="flex-1">
+                  <Label className="block text-sm text-gray-medium mb-2">Time</Label>
+                  <Input
+                    type="time"
+                    value={selectedTime}
+                    onChange={(e) => setSelectedTime(e.target.value)}
+                    className="w-full p-3 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
+                  />
                 </div>
               </div>
             )}
