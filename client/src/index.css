@@ -112,6 +112,12 @@ button {
   min-width: 44px;
 }
 
+/* Override for Switch component to allow pill shape */
+button[role="switch"] {
+  min-height: unset;
+  min-width: unset;
+}
+
 /* Camera button pulse animation */
 @keyframes pulse {
   0%, 100% { transform: scale(1); }
