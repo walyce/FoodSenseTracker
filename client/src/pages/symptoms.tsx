@@ -33,7 +33,13 @@ export default function Symptoms() {
         title: "Symptom logged!",
         description: "Your symptom has been recorded successfully.",
       });
-      setLocation("/diary");
+      // Scroll to Recent Entries section after logging
+      setTimeout(() => {
+        const recentEntriesSection = document.getElementById('recent-entries');
+        if (recentEntriesSection) {
+          recentEntriesSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
     },
     onError: () => {
       toast({
@@ -154,7 +160,7 @@ export default function Symptoms() {
 
         {/* Recent Entries */}
         {symptoms.length > 0 && (
-          <div className="mb-8">
+          <div className="mb-8" id="recent-entries">
             <h3 className="font-semibold text-navy mb-4">Recent Entries</h3>
             <div className="space-y-3">
               {symptoms.slice(0, 5).map((symptom) => {
