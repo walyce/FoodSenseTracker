@@ -1,20 +1,29 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, HelpCircle, Plus } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, HelpCircle, Plus, Calendar, Clock } from "lucide-react";
 import { useLocation } from "wouter";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import SymptomGrid from "@/components/symptom-grid";
+import type { Symptom } from "@shared/schema";
 
 export default function Symptoms() {
   const [, setLocation] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(new Date());
   const { toast } = useToast();
 
+  const { data: symptoms = [] } = useQuery<Symptom[]>({
+    queryKey: ["/api/symptoms"],
+  });
+
   const createSymptomMutation = useMutation({
-    mutationFn: async (data: { name: string; severity: number; notes?: string }) => {
+    mutationFn: async (data: { name: string; severity: number; notes?: string; timestamp?: string }) => {
       const response = await apiRequest("POST", "/api/symptoms", data);
       return response.json();
     },
@@ -40,6 +49,17 @@ export default function Symptoms() {
       name: symptomName,
       severity,
       notes: `Logged via symptoms screen`,
+      timestamp: showDatePicker ? selectedDate.toISOString() : undefined,
+    });
+  };
+
+  const formatDateTime = (date: Date) => {
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
     });
   };
 
@@ -69,14 +89,48 @@ export default function Symptoms() {
         </Button>
         <div className="flex-1">
           <h1 className="font-semibold text-navy">Log Symptoms</h1>
-          <p className="text-sm text-gray-medium">{getCurrentDateTime()}</p>
+          <p className="text-sm text-gray-medium">
+            {showDatePicker ? formatDateTime(selectedDate) : getCurrentDateTime()}
+          </p>
         </div>
+        <Button 
+          variant="ghost" 
+          size="sm"
+          onClick={() => setShowDatePicker(!showDatePicker)}
+          className="mr-2 text-[hsl(142,25%,64%)]"
+        >
+          <Calendar size={16} className="mr-1" />
+          {showDatePicker ? "Now" : "Past"}
+        </Button>
         <Button variant="ghost" size="icon">
           <HelpCircle className="text-gray-medium" size={20} />
         </Button>
       </div>
 
       <div className="p-4">
+        {/* Date/Time Picker */}
+        {showDatePicker && (
+          <div className="mb-6">
+            <Card className="border border-[hsl(142,25%,64%)] rounded-xl">
+              <CardContent className="p-4">
+                <div className="flex items-center mb-3">
+                  <Clock className="text-[hsl(142,25%,64%)] mr-2" size={16} />
+                  <span className="font-medium text-navy">When did this occur?</span>
+                </div>
+                <div className="space-y-3">
+                  <input
+                    type="datetime-local"
+                    value={selectedDate.toISOString().slice(0, 16)}
+                    onChange={(e) => setSelectedDate(new Date(e.target.value))}
+                    className="w-full p-3 border border-light rounded-lg focus:border-[hsl(142,25%,64%)] focus:outline-none"
+                    max={new Date().toISOString().slice(0, 16)}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
         {/* Search */}
         <div className="mb-6">
           <Input
@@ -97,6 +151,72 @@ export default function Symptoms() {
             isLoading={createSymptomMutation.isPending}
           />
         </div>
+
+        {/* Recent Entries */}
+        {symptoms.length > 0 && (
+          <div className="mb-8">
+            <h3 className="font-semibold text-navy mb-4">Recent Entries</h3>
+            <div className="space-y-3">
+              {symptoms.slice(0, 5).map((symptom) => {
+                const severityColors = {
+                  1: "bg-green-50 border-green-200",
+                  2: "bg-green-50 border-green-200", 
+                  3: "bg-gray-50 border-gray-200",
+                  4: "bg-orange-50 border-orange-200",
+                  5: "bg-red-50 border-red-200",
+                };
+
+                const severityLabels = {
+                  1: "Very Low",
+                  2: "Low",
+                  3: "Moderate", 
+                  4: "High",
+                  5: "Very High",
+                };
+
+                const severityBadgeColors = {
+                  1: "bg-green-200 text-green-700",
+                  2: "bg-green-200 text-green-700",
+                  3: "bg-gray-200 text-gray-700", 
+                  4: "bg-orange-200 text-orange-700",
+                  5: "bg-red-200 text-red-700",
+                };
+
+                return (
+                  <Card 
+                    key={symptom.id}
+                    className={`${severityColors[symptom.severity as keyof typeof severityColors]} rounded-xl`}
+                  >
+                    <CardContent className="flex items-center justify-between p-4">
+                      <div className="flex items-center">
+                        <div className="w-8 h-8 bg-white bg-opacity-50 rounded-full flex items-center justify-center mr-3">
+                          <div className="w-2 h-2 bg-current rounded-full"></div>
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-navy capitalize">{symptom.name}</h4>
+                          <p className="text-sm text-gray-medium">
+                            {new Date(symptom.timestamp!).toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              hour: "numeric", 
+                              minute: "2-digit",
+                              hour12: true,
+                            })}
+                          </p>
+                        </div>
+                      </div>
+                      <Badge 
+                        className={`text-xs px-2 py-1 rounded ${severityBadgeColors[symptom.severity as keyof typeof severityBadgeColors]}`}
+                      >
+                        {severityLabels[symptom.severity as keyof typeof severityLabels]}
+                      </Badge>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Add Custom Symptom */}
         <Button
