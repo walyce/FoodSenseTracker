@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { Leaf, User, Clock, Camera, Plus } from "lucide-react";
+import { Leaf, User, Clock, Camera, Plus, History } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -11,6 +11,7 @@ import type { FoodEntry, User as UserType } from "@shared/schema";
 import CameraCapture from "@/components/camera-capture";
 import FeelingSelector from "@/components/feeling-selector";
 import EntryCard from "@/components/entry-card";
+import { useLocation } from "wouter";
 
 export default function Diary() {
   const [description, setDescription] = useState("");
@@ -25,6 +26,7 @@ export default function Diary() {
     return now.toTimeString().slice(0, 5); // HH:MM format
   });
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   const { data: user } = useQuery<UserType>({
     queryKey: ["/api/user"],
@@ -198,7 +200,18 @@ export default function Diary() {
 
         {/* Recent Entries */}
         <div className="mt-8">
-          <h3 className="font-semibold text-navy mb-4">Recent entries</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold text-navy">Recent entries</h3>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setLocation("/history")}
+              className="text-[hsl(142,25%,64%)] hover:text-[hsl(142,25%,54%)]"
+            >
+              <History size={16} className="mr-1" />
+              View All
+            </Button>
+          </div>
 
           {isLoading ? (
             <div className="space-y-3">

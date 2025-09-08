@@ -9,12 +9,13 @@ import Diary from "@/pages/diary";
 import Symptoms from "@/pages/symptoms";
 import Insights from "@/pages/insights";
 import Settings from "@/pages/settings";
+import History from "@/pages/history";
 import BottomNav from "@/components/bottom-nav";
 import { useLocation } from "wouter";
 
 function Router() {
   const [location] = useLocation();
-  const showBottomNav = !["/", "/onboarding"].includes(location);
+  const showBottomNav = !["/", "/onboarding", "/history"].includes(location);
 
   return (
     <div className="max-w-sm mx-auto bg-white min-h-screen relative">
@@ -25,6 +26,7 @@ function Router() {
         <Route path="/symptoms" component={Symptoms} />
         <Route path="/insights" component={Insights} />
         <Route path="/settings" component={Settings} />
+        <Route path="/history" component={History} />
         <Route component={NotFound} />
       </Switch>
       {showBottomNav && <BottomNav />}

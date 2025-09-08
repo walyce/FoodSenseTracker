@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, HelpCircle, Plus, Calendar, Clock } from "lucide-react";
+import { ArrowLeft, HelpCircle, Plus, Calendar, Clock, History } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -161,7 +161,18 @@ export default function Symptoms() {
         {/* Recent Entries */}
         {symptoms.length > 0 && (
           <div className="mb-8" id="recent-entries">
-            <h3 className="font-semibold text-navy mb-4">Recent Entries</h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold text-navy">Recent Entries</h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setLocation("/history")}
+                className="text-[hsl(142,25%,64%)] hover:text-[hsl(142,25%,54%)]"
+              >
+                <History size={16} className="mr-1" />
+                View All
+              </Button>
+            </div>
             <div className="space-y-3">
               {symptoms.slice(0, 5).map((symptom) => {
                 const severityColors = {
