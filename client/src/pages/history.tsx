@@ -365,8 +365,14 @@ export default function History() {
 
       {/* Filter Modal */}
       {showFilterModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
-          <Card className="bg-white rounded-t-xl w-full max-h-[80vh] overflow-y-auto">
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end"
+          onClick={() => setShowFilterModal(false)}
+        >
+          <Card 
+            className="bg-white rounded-t-xl w-full max-h-[80vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <CardContent className="p-6">
               <div className="flex items-center justify-between mb-6">
                 <h3 className="font-semibold text-navy text-lg">Filter Options</h3>
