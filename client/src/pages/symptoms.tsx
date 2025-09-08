@@ -107,7 +107,7 @@ export default function Symptoms() {
         </Button>
       </div>
 
-      <div className="p-4">
+      <div className="p-4" style={{ backgroundColor: '#F8F9FA' }}>
         {/* Date/Time Picker */}
         {showDatePicker && (
           <div className="mb-6">
