@@ -15,7 +15,7 @@ import { useLocation } from "wouter";
 
 function Router() {
   const [location] = useLocation();
-  const showBottomNav = !["/", "/onboarding", "/history"].includes(location);
+  const showBottomNav = !["/", "/onboarding"].includes(location);
 
   return (
     <div className="max-w-sm mx-auto bg-white min-h-screen relative">
