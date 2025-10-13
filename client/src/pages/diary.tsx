@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,6 +7,7 @@ import { Leaf, User, Clock, Camera, Plus, History } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { trackFeatureView, trackFoodLogged, trackLoggingStarted, inferMealType } from "@/lib/analytics";
 import type { FoodEntry, User as UserType } from "@shared/schema";
 import CameraCapture from "@/components/camera-capture";
 import FeelingSelector from "@/components/feeling-selector";
@@ -27,6 +28,12 @@ export default function Diary() {
   });
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  const loggingStartedTracked = useRef(false);
+
+  useEffect(() => {
+    // Track feature view on mount
+    trackFeatureView("Food_Diary");
+  }, []);
 
   const { data: user } = useQuery<UserType>({
     queryKey: ["/api/user"],
@@ -41,11 +48,19 @@ export default function Diary() {
       const response = await apiRequest("POST", "/api/food-entries", data);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/food-entries"] });
+      
+      // Track food logged event for GA4
+      const timestamp = variables.timestamp ? new Date(variables.timestamp) : new Date();
+      const mealType = inferMealType(timestamp);
+      trackFoodLogged(variables.description, mealType);
+      
       setDescription("");
       setPhotoUrl("");
       setFeeling("good");
+      loggingStartedTracked.current = false; // Reset for next entry
+      
       // Reset to current date/time
       const now = new Date();
       setSelectedDate(now.toISOString().split('T')[0]);
@@ -63,6 +78,13 @@ export default function Diary() {
       });
     },
   });
+
+  const handleLoggingStarted = () => {
+    if (!loggingStartedTracked.current) {
+      trackLoggingStarted();
+      loggingStartedTracked.current = true;
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -167,6 +189,7 @@ export default function Diary() {
                 placeholder="e.g., Grilled chicken salad"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                onFocus={handleLoggingStarted}
                 className="w-full p-4 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
                 required
                 data-testid="input-description"

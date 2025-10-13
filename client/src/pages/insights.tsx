@@ -1,14 +1,20 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Leaf, User, Star, AlertTriangle, CheckCircle, Search, TrendingUp, ChevronRight, X, History as HistoryIcon, Eye } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { trackFeatureView } from "@/lib/analytics";
 import type { FoodEntry, Symptom } from "@shared/schema";
 
 export default function Insights() {
   const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    // Track feature view on mount
+    trackFeatureView("Insights_Dashboard");
+  }, []);
   const [activeTab, setActiveTab] = useState<"all" | "week" | "symptoms">("all");
   const [selectedPattern, setSelectedPattern] = useState<any>(null);
   const [showPatternDetail, setShowPatternDetail] = useState(false);

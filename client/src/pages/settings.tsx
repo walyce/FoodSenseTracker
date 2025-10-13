@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
@@ -6,11 +7,17 @@ import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { trackFeatureView } from "@/lib/analytics";
 import type { User as UserType, UserSettings } from "@shared/schema";
 
 export default function Settings() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+
+  useEffect(() => {
+    // Track feature view on mount
+    trackFeatureView("Settings");
+  }, []);
 
   const { data: user } = useQuery<UserType>({
     queryKey: ["/api/auth/user"],

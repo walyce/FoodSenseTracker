@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +7,7 @@ import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { trackFeatureView } from "@/lib/analytics";
 import type { FoodEntry, Symptom } from "@shared/schema";
 
 type FilterType = "all" | "food" | "symptoms";
@@ -41,6 +42,11 @@ export default function History() {
     withPhotos: undefined,
     withoutPhotos: undefined,
   });
+
+  useEffect(() => {
+    // Track feature view on mount
+    trackFeatureView("History_Timeline");
+  }, []);
 
   const { data: foodEntries = [] } = useQuery<FoodEntry[]>({
     queryKey: ["/api/food-entries"],
