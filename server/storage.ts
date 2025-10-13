@@ -1,6 +1,6 @@
 import { 
   type User, 
-  type InsertUser, 
+  type UpsertUser, 
   type FoodEntry, 
   type InsertFoodEntry,
   type Symptom,
@@ -11,11 +11,9 @@ import {
 import { randomUUID } from "crypto";
 
 export interface IStorage {
-  // User operations
+  // User operations (for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  getUserByEmail(email: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  upsertUser(user: UpsertUser): Promise<User>;
   
   // Food entry operations
   getFoodEntries(userId: string): Promise<FoodEntry[]>;
@@ -45,60 +43,24 @@ export class MemStorage implements IStorage {
     this.foodEntries = new Map();
     this.symptoms = new Map();
     this.userSettings = new Map();
-    
-    // Create default user for demo
-    this.createDefaultUser();
-  }
-
-  private async createDefaultUser() {
-    const defaultUser: User = {
-      id: "default-user",
-      username: "sarah_johnson",
-      email: "sarah@email.com",
-      name: "Sarah Johnson",
-      profileImage: "https://pixabay.com/get/gc68544acb7d4a544f319c1e7f7eeb57edd383a87a766e5cfa10b56758d8e5b8f692e451410feafb2e02e5b10344e6c75fb464266f77775a531891746c0b9db96_1280.jpg",
-      createdAt: new Date(),
-    };
-    this.users.set(defaultUser.id, defaultUser);
-    
-    // Create default settings
-    const defaultSettings: UserSettings = {
-      id: randomUUID(),
-      userId: defaultUser.id,
-      mealReminders: true,
-      symptomCheckins: false,
-      insightsUpdates: true,
-      anonymousAnalytics: true,
-      voiceToText: false,
-    };
-    this.userSettings.set(defaultUser.id, defaultSettings);
   }
 
   async getUser(id: string): Promise<User | undefined> {
     return this.users.get(id);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async getUserByEmail(email: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.email === email,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { 
-      ...insertUser, 
-      id,
-      profileImage: insertUser.profileImage || null,
-      createdAt: new Date(),
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const existing = userData.id ? this.users.get(userData.id) : undefined;
+    const user: User = {
+      id: userData.id || randomUUID(),
+      email: userData.email || null,
+      firstName: userData.firstName || null,
+      lastName: userData.lastName || null,
+      profileImageUrl: userData.profileImageUrl || null,
+      createdAt: existing?.createdAt || new Date(),
+      updatedAt: new Date(),
     };
-    this.users.set(id, user);
+    this.users.set(user.id, user);
     return user;
   }
 

@@ -8,7 +8,8 @@ export default function Onboarding() {
   const [, setLocation] = useLocation();
 
   const handleGetStarted = () => {
-    setLocation("/diary");
+    // Redirect to Replit Auth login
+    window.location.href = "/api/login";
   };
 
   return (

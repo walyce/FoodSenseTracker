@@ -4,41 +4,43 @@ import { getStorage } from "./storage";
 import { insertFoodEntrySchema, insertSymptomSchema, insertUserSettingsSchema } from "@shared/schema";
 import { InsightsEngine } from "./insights-engine";
 import { z } from "zod";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Default user ID for demo purposes
-  const DEFAULT_USER_ID = "default-user";
-  
   // Initialize storage
   const storage = await getStorage();
 
-  // Get current user
-  app.get("/api/user", async (req, res) => {
+  // Setup authentication
+  await setupAuth(app);
+
+  // Get authenticated user
+  app.get("/api/auth/user", isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(DEFAULT_USER_ID);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
       res.json(user);
     } catch (error) {
-      res.status(500).json({ message: "Failed to get user" });
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
     }
   });
 
-  // Food entries endpoints
-  app.get("/api/food-entries", async (req, res) => {
+  // Food entries endpoints (protected)
+  app.get("/api/food-entries", isAuthenticated, async (req: any, res) => {
     try {
-      const entries = await storage.getFoodEntries(DEFAULT_USER_ID);
+      const userId = req.user.claims.sub;
+      const entries = await storage.getFoodEntries(userId);
       res.json(entries);
     } catch (error) {
       res.status(500).json({ message: "Failed to get food entries" });
     }
   });
 
-  app.post("/api/food-entries", async (req, res) => {
+  app.post("/api/food-entries", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const validatedData = insertFoodEntrySchema.parse(req.body);
-      const entry = await storage.createFoodEntry(DEFAULT_USER_ID, validatedData);
+      const entry = await storage.createFoodEntry(userId, validatedData);
       res.status(201).json(entry);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -48,7 +50,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/food-entries/:id", async (req, res) => {
+  app.delete("/api/food-entries/:id", isAuthenticated, async (req, res) => {
     try {
       const { id } = req.params;
       const deleted = await storage.deleteFoodEntry(id);
@@ -61,20 +63,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Symptoms endpoints
-  app.get("/api/symptoms", async (req, res) => {
+  // Symptoms endpoints (protected)
+  app.get("/api/symptoms", isAuthenticated, async (req: any, res) => {
     try {
-      const symptoms = await storage.getSymptoms(DEFAULT_USER_ID);
+      const userId = req.user.claims.sub;
+      const symptoms = await storage.getSymptoms(userId);
       res.json(symptoms);
     } catch (error) {
       res.status(500).json({ message: "Failed to get symptoms" });
     }
   });
 
-  app.post("/api/symptoms", async (req, res) => {
+  app.post("/api/symptoms", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const validatedData = insertSymptomSchema.parse(req.body);
-      const symptom = await storage.createSymptom(DEFAULT_USER_ID, validatedData);
+      const symptom = await storage.createSymptom(userId, validatedData);
       res.status(201).json(symptom);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -84,7 +88,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/symptoms/:id", async (req, res) => {
+  app.delete("/api/symptoms/:id", isAuthenticated, async (req, res) => {
     try {
       const { id } = req.params;
       const deleted = await storage.deleteSymptom(id);
@@ -97,10 +101,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // User settings endpoints
-  app.get("/api/user/settings", async (req, res) => {
+  // User settings endpoints (protected)
+  app.get("/api/user/settings", isAuthenticated, async (req: any, res) => {
     try {
-      const settings = await storage.getUserSettings(DEFAULT_USER_ID);
+      const userId = req.user.claims.sub;
+      const settings = await storage.getUserSettings(userId);
       if (!settings) {
         return res.status(404).json({ message: "User settings not found" });
       }
@@ -110,10 +115,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/user/settings", async (req, res) => {
+  app.patch("/api/user/settings", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const validatedData = insertUserSettingsSchema.partial().parse(req.body);
-      const settings = await storage.updateUserSettings(DEFAULT_USER_ID, validatedData);
+      const settings = await storage.updateUserSettings(userId, validatedData);
       res.json(settings);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -123,12 +129,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Insights endpoints
-  app.get("/api/insights", async (req, res) => {
+  // Insights endpoints (protected)
+  app.get("/api/insights", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const [foodEntries, symptoms] = await Promise.all([
-        storage.getFoodEntries(DEFAULT_USER_ID),
-        storage.getSymptoms(DEFAULT_USER_ID)
+        storage.getFoodEntries(userId),
+        storage.getSymptoms(userId)
       ]);
       
       const insights = InsightsEngine.generateInsights(foodEntries, symptoms);
@@ -139,11 +146,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/patterns", async (req, res) => {
+  app.get("/api/patterns", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const [foodEntries, symptoms] = await Promise.all([
-        storage.getFoodEntries(DEFAULT_USER_ID),
-        storage.getSymptoms(DEFAULT_USER_ID)
+        storage.getFoodEntries(userId),
+        storage.getSymptoms(userId)
       ]);
       
       const patterns = InsightsEngine.analyzePatterns(foodEntries, symptoms);

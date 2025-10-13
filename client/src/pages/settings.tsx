@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
-import { Settings as SettingsIcon, Leaf, Bell, Shield, User, Accessibility, HelpCircle } from "lucide-react";
+import { Settings as SettingsIcon, Leaf, Bell, Shield, User, Accessibility, HelpCircle, LogOut } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -13,7 +13,7 @@ export default function Settings() {
   const { toast } = useToast();
 
   const { data: user } = useQuery<UserType>({
-    queryKey: ["/api/user"],
+    queryKey: ["/api/auth/user"],
   });
 
   const { data: settings } = useQuery<UserSettings>({
@@ -73,12 +73,14 @@ export default function Settings() {
         {user && (
           <div className="flex items-center mb-8">
             <img 
-              src={user.profileImage || "https://images.unsplash.com/photo-1494790108755-2616b612b830?w=150&h=150&fit=crop&crop=face"}
-              alt={`Profile photo of ${user.name}`}
+              src={user.profileImageUrl || "https://images.unsplash.com/photo-1494790108755-2616b612b830?w=150&h=150&fit=crop&crop=face"}
+              alt={`Profile photo`}
               className="w-16 h-16 rounded-full mr-4 object-cover"
             />
             <div>
-              <h3 className="font-semibold text-navy">{user.name}</h3>
+              <h3 className="font-semibold text-navy">
+                {user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.email || 'User'}
+              </h3>
               <p className="text-sm text-gray-medium">{user.email}</p>
               <Button variant="link" className="text-sm text-[hsl(142,25%,64%)] font-medium p-0 h-auto">
                 Edit Profile
@@ -185,10 +187,17 @@ export default function Settings() {
               </div>
             </Button>
 
-            <Button variant="ghost" className="w-full text-left p-3 justify-start hover:bg-gray-50 rounded-xl text-red-600">
-              <div>
-                <div className="font-medium">Delete account</div>
-                <div className="text-sm text-red-400">Permanently remove your data</div>
+            <Button 
+              variant="ghost" 
+              onClick={() => window.location.href = '/api/logout'}
+              className="w-full text-left p-3 justify-start hover:bg-gray-50 rounded-xl"
+            >
+              <div className="flex items-center">
+                <LogOut className="mr-3 text-[hsl(142,25%,64%)]" size={20} />
+                <div>
+                  <div className="font-medium text-navy">Sign out</div>
+                  <div className="text-sm text-gray-medium">Log out of your account</div>
+                </div>
               </div>
             </Button>
           </div>

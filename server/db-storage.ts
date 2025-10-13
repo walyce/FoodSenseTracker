@@ -2,32 +2,32 @@ import { drizzle } from 'drizzle-orm/neon-http';
 import { neon } from '@neondatabase/serverless';
 import { eq } from 'drizzle-orm';
 import { users, foodEntries, symptoms, userSettings } from '@shared/schema';
-import type { User, FoodEntry, Symptom, UserSettings, InsertUser, InsertFoodEntry, InsertSymptom, InsertUserSettings } from '@shared/schema';
+import type { User, FoodEntry, Symptom, UserSettings, UpsertUser, InsertFoodEntry, InsertSymptom, InsertUserSettings } from '@shared/schema';
 import type { IStorage } from './storage';
 
 const sql = neon(process.env.DATABASE_URL!);
 const db = drizzle(sql);
 
 export class DatabaseStorage implements IStorage {
-  // User operations
+  // User operations (for Replit Auth)
   async getUser(id: string): Promise<User | undefined> {
     const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
     return result[0];
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    const result = await db.select().from(users).where(eq(users.username, username)).limit(1);
-    return result[0];
-  }
-
-  async getUserByEmail(email: string): Promise<User | undefined> {
-    const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
-    return result[0];
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const result = await db.insert(users).values(insertUser).returning();
-    return result[0];
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
   }
 
   // Food entry operations
@@ -109,35 +109,9 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Initialize with default user and settings
+  // No longer need to initialize default data with auth
   async initializeDefaultData(): Promise<void> {
-    // Check if default user already exists
-    const existingUser = await this.getUser("default-user");
-    if (existingUser) {
-      return; // Already initialized
-    }
-
-    // Create default user
-    const defaultUser = {
-      id: "default-user",
-      username: "sarah_johnson",
-      email: "sarah@email.com",
-      name: "Sarah Johnson",
-      profileImage: "https://pixabay.com/get/gc68544acb7d4a544f319c1e7f7eeb57edd383a87a766e5cfa10b56758d8e5b8f692e451410feafb2e02e5b10344e6c75fb464266f77775a531891746c0b9db96_1280.jpg",
-    };
-
-    await db.insert(users).values(defaultUser);
-
-    // Create default settings
-    const defaultSettings = {
-      userId: "default-user",
-      mealReminders: true,
-      symptomCheckins: false,
-      insightsUpdates: true,
-      anonymousAnalytics: true,
-      voiceToText: false,
-    };
-
-    await db.insert(userSettings).values(defaultSettings);
+    // Users will be created via Replit Auth
+    return;
   }
 }
