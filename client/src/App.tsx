@@ -14,12 +14,9 @@ import Insights from "@/pages/insights";
 import Settings from "@/pages/settings";
 import History from "@/pages/history";
 import BottomNav from "@/components/bottom-nav";
-import { useLocation } from "wouter";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
-  const [location] = useLocation();
-  const showBottomNav = !["/", "/onboarding"].includes(location);
 
   // If not authenticated or loading, show onboarding for all routes
   if (isLoading || !isAuthenticated) {
@@ -30,7 +27,7 @@ function Router() {
     );
   }
 
-  // If authenticated, show protected routes
+  // If authenticated, show protected routes with bottom nav
   return (
     <div className="max-w-sm mx-auto bg-white min-h-screen relative">
       <Switch>
@@ -42,7 +39,7 @@ function Router() {
         <Route path="/history" component={History} />
         <Route component={NotFound} />
       </Switch>
-      {showBottomNav && <BottomNav />}
+      <BottomNav />
     </div>
   );
 }
