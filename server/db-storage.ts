@@ -45,7 +45,11 @@ export class DatabaseStorage implements IStorage {
 
   async createFoodEntry(userId: string, entry: InsertFoodEntry): Promise<FoodEntry> {
     const result = await db.insert(foodEntries).values({
-      ...entry,
+      description: entry.description,
+      feeling: entry.feeling,
+      photoUrl: entry.photoUrl || null,
+      mealType: entry.mealType || null,
+      timestamp: entry.timestamp ? new Date(entry.timestamp) : new Date(),
       userId: userId,
     }).returning();
     return result[0];
