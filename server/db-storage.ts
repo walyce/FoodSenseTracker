@@ -1,8 +1,8 @@
 import { drizzle } from 'drizzle-orm/neon-http';
 import { neon } from '@neondatabase/serverless';
 import { eq } from 'drizzle-orm';
-import { users, foodEntries, symptoms, userSettings } from '@shared/schema';
-import type { User, FoodEntry, Symptom, UserSettings, UpsertUser, InsertFoodEntry, InsertSymptom, InsertUserSettings } from '@shared/schema';
+import { users, foodEntries, symptoms, userSettings, healthProfiles } from '@shared/schema';
+import type { User, FoodEntry, Symptom, UserSettings, HealthProfile, UpsertUser, InsertFoodEntry, InsertSymptom, InsertUserSettings, InsertHealthProfile } from '@shared/schema';
 import type { IStorage } from './storage';
 
 const sql = neon(process.env.DATABASE_URL!);
@@ -110,6 +110,41 @@ export class DatabaseStorage implements IStorage {
         userId,
       }).returning();
       return result[0];
+    }
+  }
+
+  // Health profile operations
+  async getHealthProfile(userId: string): Promise<HealthProfile | undefined> {
+    const result = await db.select().from(healthProfiles).where(eq(healthProfiles.userId, userId)).limit(1);
+    return result[0];
+  }
+
+  async createHealthProfile(userId: string, profile: InsertHealthProfile): Promise<HealthProfile> {
+    const result = await db.insert(healthProfiles).values({
+      userId,
+      knownAllergies: profile.knownAllergies || null,
+      customAllergies: profile.customAllergies || null,
+      healthHistory: profile.healthHistory || null,
+      trackingGoals: profile.trackingGoals || null,
+      hasCompletedOnboarding: profile.hasCompletedOnboarding ?? false,
+    }).returning();
+    return result[0];
+  }
+
+  async updateHealthProfile(userId: string, profile: Partial<InsertHealthProfile>): Promise<HealthProfile> {
+    const existing = await this.getHealthProfile(userId);
+    
+    if (existing) {
+      const result = await db.update(healthProfiles)
+        .set({
+          ...profile,
+          updatedAt: new Date(),
+        })
+        .where(eq(healthProfiles.userId, userId))
+        .returning();
+      return result[0];
+    } else {
+      return this.createHealthProfile(userId, profile);
     }
   }
 

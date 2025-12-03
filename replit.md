@@ -47,6 +47,7 @@ The application follows a monorepo pattern with shared TypeScript types:
 - **Food Entries**: Meal logging with photos, descriptions, and feelings
 - **Symptoms**: Symptom tracking with severity ratings
 - **User Settings**: Personal preferences and notification settings
+- **Health Profiles**: User health context including known allergies, health history, and tracking goals (for personalized insights)
 
 ## Data Flow
 
@@ -67,6 +68,14 @@ The application follows a monorepo pattern with shared TypeScript types:
 1. Weekly statistics calculated from food entries and symptoms
 2. Pattern analysis between food intake and symptoms
 3. Visual representation of trends and triggers
+
+### Health Profile Onboarding
+New users complete a 3-step health profile setup to capture:
+1. **Known Allergies**: Common allergens (gluten, dairy, nuts, etc.) and custom sensitivities
+2. **Health History**: Diagnosed conditions, unexplained childhood symptoms, patterns noticed
+3. **Tracking Goals**: Why they're using the app (identifying triggers, advocating with doctors, etc.)
+
+This solves the "cold start" problem by using what users already know about their bodies to provide personalized insights from day one. The health profile can be edited later in Settings.
 
 ## External Dependencies
 

@@ -1,11 +1,11 @@
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import { trackAppSessionStart } from "@/lib/analytics";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import NotFound from "@/pages/not-found";
 import Onboarding from "@/pages/onboarding";
 import Diary from "@/pages/diary";
@@ -13,10 +13,24 @@ import Symptoms from "@/pages/symptoms";
 import Insights from "@/pages/insights";
 import Settings from "@/pages/settings";
 import History from "@/pages/history";
+import HealthProfileSetup from "@/pages/health-profile-setup";
 import BottomNav from "@/components/bottom-nav";
+import type { HealthProfile } from "@shared/schema";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
+  const [showHealthSetup, setShowHealthSetup] = useState<boolean | null>(null);
+
+  const { data: healthProfile, isLoading: isLoadingProfile } = useQuery<HealthProfile>({
+    queryKey: ["/api/health-profile"],
+    enabled: isAuthenticated,
+  });
+
+  useEffect(() => {
+    if (healthProfile !== undefined) {
+      setShowHealthSetup(!healthProfile.hasCompletedOnboarding);
+    }
+  }, [healthProfile]);
 
   // If not authenticated or loading, show onboarding for all routes
   if (isLoading || !isAuthenticated) {
@@ -27,7 +41,33 @@ function Router() {
     );
   }
 
-  // If authenticated, show protected routes with bottom nav
+  // If loading health profile, show loading state
+  if (isLoadingProfile || showHealthSetup === null) {
+    return (
+      <div className="max-w-sm mx-auto bg-white min-h-screen relative flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-8 h-8 border-4 border-[hsl(142,25%,64%)] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+          <p className="text-gray-medium">Loading your profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // If health profile not completed, show setup
+  if (showHealthSetup) {
+    const handleComplete = () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/health-profile"] });
+      setShowHealthSetup(false);
+    };
+    
+    return (
+      <div className="max-w-sm mx-auto bg-white min-h-screen relative">
+        <HealthProfileSetup onComplete={handleComplete} />
+      </div>
+    );
+  }
+
+  // If authenticated and onboarding complete, show protected routes with bottom nav
   return (
     <div className="max-w-sm mx-auto bg-white min-h-screen relative">
       <Switch>

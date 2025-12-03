@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { getStorage } from "./storage";
-import { insertFoodEntrySchema, insertSymptomSchema, insertUserSettingsSchema } from "@shared/schema";
+import { insertFoodEntrySchema, insertSymptomSchema, insertUserSettingsSchema, insertHealthProfileSchema } from "@shared/schema";
 import { InsightsEngine } from "./insights-engine";
 import { z } from "zod";
 import { setupAuth, isAuthenticated } from "./replitAuth";
@@ -159,6 +159,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Patterns error:", error);
       res.status(500).json({ message: "Failed to analyze patterns" });
+    }
+  });
+
+  // Health profile endpoints (protected)
+  app.get("/api/health-profile", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const profile = await storage.getHealthProfile(userId);
+      if (!profile) {
+        return res.json({ 
+          id: null,
+          userId: userId,
+          knownAllergies: null,
+          customAllergies: null,
+          healthHistory: null,
+          trackingGoals: null,
+          hasCompletedOnboarding: false,
+          createdAt: null,
+          updatedAt: null
+        });
+      }
+      res.json(profile);
+    } catch (error) {
+      console.error("Health profile error:", error);
+      res.status(500).json({ message: "Failed to get health profile" });
+    }
+  });
+
+  app.post("/api/health-profile", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertHealthProfileSchema.parse(req.body);
+      const profile = await storage.createHealthProfile(userId, validatedData);
+      res.status(201).json(profile);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Create health profile error:", error);
+      res.status(500).json({ message: "Failed to create health profile" });
+    }
+  });
+
+  app.patch("/api/health-profile", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertHealthProfileSchema.partial().parse(req.body);
+      const profile = await storage.updateHealthProfile(userId, validatedData);
+      res.json(profile);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Update health profile error:", error);
+      res.status(500).json({ message: "Failed to update health profile" });
     }
   });
 

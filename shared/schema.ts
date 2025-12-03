@@ -55,6 +55,19 @@ export const userSettings = pgTable("user_settings", {
   voiceToText: boolean("voice_to_text").default(false),
 });
 
+// Health profile for onboarding - captures user's known allergies and health context
+export const healthProfiles = pgTable("health_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique(),
+  knownAllergies: text("known_allergies").array(), // Array of allergen names
+  customAllergies: text("custom_allergies"), // Free-text for "Other" allergies
+  healthHistory: text("health_history"), // Diagnosed conditions, unexplained symptoms
+  trackingGoals: text("tracking_goals").array(), // ["identifying_triggers", "advocating_with_doctor"]
+  hasCompletedOnboarding: boolean("has_completed_onboarding").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const upsertUserSchema = createInsertSchema(users).pick({
   id: true,
   email: true,
@@ -92,6 +105,20 @@ export const insertUserSettingsSchema = createInsertSchema(userSettings).pick({
   voiceToText: true,
 });
 
+export const insertHealthProfileSchema = createInsertSchema(healthProfiles).pick({
+  knownAllergies: true,
+  customAllergies: true,
+  healthHistory: true,
+  trackingGoals: true,
+  hasCompletedOnboarding: true,
+}).extend({
+  knownAllergies: z.array(z.string()).optional(),
+  customAllergies: z.string().optional(),
+  healthHistory: z.string().optional(),
+  trackingGoals: z.array(z.string()).optional(),
+  hasCompletedOnboarding: z.boolean().optional(),
+});
+
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertFoodEntry = z.infer<typeof insertFoodEntrySchema>;
@@ -100,3 +127,5 @@ export type InsertSymptom = z.infer<typeof insertSymptomSchema>;
 export type Symptom = typeof symptoms.$inferSelect;
 export type InsertUserSettings = z.infer<typeof insertUserSettingsSchema>;
 export type UserSettings = typeof userSettings.$inferSelect;
+export type InsertHealthProfile = z.infer<typeof insertHealthProfileSchema>;
+export type HealthProfile = typeof healthProfiles.$inferSelect;

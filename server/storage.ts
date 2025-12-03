@@ -6,7 +6,9 @@ import {
   type Symptom,
   type InsertSymptom,
   type UserSettings,
-  type InsertUserSettings
+  type InsertUserSettings,
+  type HealthProfile,
+  type InsertHealthProfile
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -30,6 +32,11 @@ export interface IStorage {
   // User settings operations
   getUserSettings(userId: string): Promise<UserSettings | undefined>;
   updateUserSettings(userId: string, settings: Partial<InsertUserSettings>): Promise<UserSettings>;
+  
+  // Health profile operations
+  getHealthProfile(userId: string): Promise<HealthProfile | undefined>;
+  createHealthProfile(userId: string, profile: InsertHealthProfile): Promise<HealthProfile>;
+  updateHealthProfile(userId: string, profile: Partial<InsertHealthProfile>): Promise<HealthProfile>;
 }
 
 export class MemStorage implements IStorage {
@@ -37,12 +44,14 @@ export class MemStorage implements IStorage {
   private foodEntries: Map<string, FoodEntry>;
   private symptoms: Map<string, Symptom>;
   private userSettings: Map<string, UserSettings>;
+  private healthProfiles: Map<string, HealthProfile>;
 
   constructor() {
     this.users = new Map();
     this.foodEntries = new Map();
     this.symptoms = new Map();
     this.userSettings = new Map();
+    this.healthProfiles = new Map();
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -136,6 +145,44 @@ export class MemStorage implements IStorage {
       voiceToText: settings.voiceToText ?? existing?.voiceToText ?? false,
     };
     this.userSettings.set(userId, updated);
+    return updated;
+  }
+
+  async getHealthProfile(userId: string): Promise<HealthProfile | undefined> {
+    return this.healthProfiles.get(userId);
+  }
+
+  async createHealthProfile(userId: string, profile: InsertHealthProfile): Promise<HealthProfile> {
+    const id = randomUUID();
+    const healthProfile: HealthProfile = {
+      id,
+      userId,
+      knownAllergies: profile.knownAllergies || null,
+      customAllergies: profile.customAllergies || null,
+      healthHistory: profile.healthHistory || null,
+      trackingGoals: profile.trackingGoals || null,
+      hasCompletedOnboarding: profile.hasCompletedOnboarding ?? false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.healthProfiles.set(userId, healthProfile);
+    return healthProfile;
+  }
+
+  async updateHealthProfile(userId: string, profile: Partial<InsertHealthProfile>): Promise<HealthProfile> {
+    const existing = this.healthProfiles.get(userId);
+    const updated: HealthProfile = {
+      id: existing?.id || randomUUID(),
+      userId,
+      knownAllergies: profile.knownAllergies ?? existing?.knownAllergies ?? null,
+      customAllergies: profile.customAllergies ?? existing?.customAllergies ?? null,
+      healthHistory: profile.healthHistory ?? existing?.healthHistory ?? null,
+      trackingGoals: profile.trackingGoals ?? existing?.trackingGoals ?? null,
+      hasCompletedOnboarding: profile.hasCompletedOnboarding ?? existing?.hasCompletedOnboarding ?? false,
+      createdAt: existing?.createdAt || new Date(),
+      updatedAt: new Date(),
+    };
+    this.healthProfiles.set(userId, updated);
     return updated;
   }
 }
