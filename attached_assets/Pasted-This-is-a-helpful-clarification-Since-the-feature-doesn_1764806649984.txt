@@ -1,0 +1,51 @@
+This is a helpful clarification. Since the feature doesn't exist yet, we need to instruct Replit to **build the logic from scratch** using the browser's built-in capabilities (which is great because it requires no external API keys or costs).
+
+Here is the adjusted prompt. I have updated the **Technical Implementation** section to ask Replit to create a custom "Hook" to handle the microphone logic.
+
+### **Replit Prompt: Voice-First Logging (New Build)**
+
+**Copy and paste this into your Replit AI agent:**
+
+***
+
+**I need your help building a high-priority feature from scratch: Voice-First Food Logging.**
+
+**The Context & Problem:**
+Our analytics show a **37.5% drop-off rate** when users try to log a meal. We learned from user interviews that typing out complex meals (like "Scrambled eggs with spinach and cheese") into a single text box is frustrating.
+
+Users explicitly asked for a way to "speak" their meals. We currently have **no voice-to-text functionality** in the app, so we need to build this using the browser's native capabilities.
+
+**The User Journey:**
+1.  **The Trigger:** On the "Food Diary" screen (where the "What are you eating?" input exists), the user sees a **Microphone Icon** inside the input box.
+2.  **The Action:**
+    * The user taps the Microphone.
+    * The icon changes color (e.g., turns red) or pulses to show it is "Listening."
+    * The user speaks: *"Grilled chicken salad with ranch dressing."*
+3.  **The Result:**
+    * The app stops listening automatically when they stop speaking.
+    * The transcribed text is **appended** to the input field.
+    * The user remains in the "Edit" state to fix typos before saving.
+
+**Technical Implementation Plan:**
+
+**Phase 1: Create the Logic (Custom Hook)**
+Since we don't have this feature yet, please create a new React hook named `useSpeechRecognition.ts` (or `.js`).
+* It should use the browser's native `window.SpeechRecognition` or `window.webkitSpeechRecognition` API.
+* It needs to expose:
+    * `isListening` (boolean state).
+    * `transcript` (string of what was said).
+    * `startListening` (function).
+    * `stopListening` (function).
+    * `hasSupport` (boolean - to check if the browser supports it).
+
+**Phase 2: UI Integration**
+1.  Find the `FoodDiary` (or similar) component where the main food input lives.
+2.  Import the new `useSpeechRecognition` hook.
+3.  Add a Microphone button to the UI:
+    * If `hasSupport` is false, hide the button.
+    * When clicked, toggle `startListening` / `stopListening`.
+    * **Critical:** When the hook returns a `transcript`, `useEffect` should detect it and append it to the form's current input value.
+
+**Please start by creating the hook, then show me how to integrate it into the input component.**
+
+***
