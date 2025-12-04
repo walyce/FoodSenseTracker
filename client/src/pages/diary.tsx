@@ -83,7 +83,7 @@ export default function Diary() {
   });
 
   const createEntryMutation = useMutation({
-    mutationFn: async (data: { description: string; photoUrl?: string; timestamp?: string }) => {
+    mutationFn: async (data: { description: string; photoUrl?: string; feeling: string; timestamp?: string }) => {
       const response = await apiRequest("POST", "/api/food-entries", data);
       return response.json();
     },
@@ -134,6 +134,7 @@ export default function Diary() {
     createEntryMutation.mutate({
       description,
       photoUrl: photoUrl || undefined,
+      feeling: "neutral",
       timestamp,
     });
   };
