@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { Leaf, User, Clock, Camera, Plus, History } from "lucide-react";
+import { Leaf, User, Clock, Camera, Plus, History, Mic, MicOff } from "lucide-react";
+import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -29,11 +30,51 @@ export default function Diary() {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const loggingStartedTracked = useRef(false);
+  
+  const {
+    isListening,
+    transcript,
+    startListening,
+    stopListening,
+    hasSupport: hasVoiceSupport,
+    error: voiceError,
+  } = useSpeechRecognition();
 
   useEffect(() => {
     // Track feature view on mount
     trackFeatureView("Food_Diary");
   }, []);
+
+  useEffect(() => {
+    if (transcript) {
+      setDescription((prev) => {
+        const trimmedPrev = prev.trim();
+        if (trimmedPrev) {
+          return `${trimmedPrev} ${transcript}`;
+        }
+        return transcript;
+      });
+      handleLoggingStarted();
+    }
+  }, [transcript]);
+
+  useEffect(() => {
+    if (voiceError) {
+      toast({
+        title: "Voice Input Error",
+        description: voiceError,
+        variant: "destructive",
+      });
+    }
+  }, [voiceError, toast]);
+
+  const handleMicToggle = () => {
+    if (isListening) {
+      stopListening();
+    } else {
+      startListening();
+    }
+  };
 
   const { data: user } = useQuery<UserType>({
     queryKey: ["/api/user"],
@@ -184,16 +225,43 @@ export default function Diary() {
           <Card className="bg-white rounded-xl border border-gray-200 shadow-sm">
             <CardContent className="p-4">
               <Label className="block font-medium text-navy mb-3">What are you eating?</Label>
-              <Input
-                type="text"
-                placeholder="e.g., Grilled chicken salad"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                onFocus={handleLoggingStarted}
-                className="w-full p-4 border border-light rounded-xl focus:border-[hsl(142,25%,64%)] focus:outline-none"
-                required
-                data-testid="input-description"
-              />
+              <div className="relative">
+                <Input
+                  type="text"
+                  placeholder={isListening ? "Listening..." : "e.g., Grilled chicken salad"}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  onFocus={handleLoggingStarted}
+                  className={`w-full p-4 pr-14 border rounded-xl focus:outline-none transition-colors ${
+                    isListening 
+                      ? "border-red-400 bg-red-50" 
+                      : "border-light focus:border-[hsl(142,25%,64%)]"
+                  }`}
+                  required
+                  data-testid="input-description"
+                />
+                {hasVoiceSupport && (
+                  <button
+                    type="button"
+                    onClick={handleMicToggle}
+                    className={`absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full transition-all ${
+                      isListening
+                        ? "bg-red-500 text-white animate-pulse"
+                        : "bg-gray-100 text-gray-600 hover:bg-[hsl(142,25%,64%)] hover:text-white"
+                    }`}
+                    data-testid="button-voice-input"
+                    aria-label={isListening ? "Stop listening" : "Start voice input"}
+                  >
+                    {isListening ? <MicOff size={18} /> : <Mic size={18} />}
+                  </button>
+                )}
+              </div>
+              {isListening && (
+                <p className="text-sm text-red-500 mt-2 flex items-center">
+                  <span className="w-2 h-2 bg-red-500 rounded-full mr-2 animate-pulse"></span>
+                  Listening... Speak now
+                </p>
+              )}
             </CardContent>
           </Card>
 
