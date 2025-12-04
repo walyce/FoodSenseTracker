@@ -2,12 +2,14 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, History as HistoryIcon, Filter, Camera, Utensils, AlertTriangle, X, Calendar, Clock } from "lucide-react";
+import { ArrowLeft, History as HistoryIcon, Filter, Camera, Utensils, AlertTriangle, X, Calendar, Clock, Download, Share2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
 import { trackFeatureView } from "@/lib/analytics";
+import { downloadMedicalReport, shareMedicalReport, canShareFiles } from "@/lib/generateMedicalReport";
 import type { FoodEntry, Symptom } from "@shared/schema";
 
 type FilterType = "all" | "food" | "symptoms";
@@ -34,6 +36,9 @@ export default function History() {
   const [, setLocation] = useLocation();
   const [filter, setFilter] = useState<FilterType>("all");
   const [showFilterModal, setShowFilterModal] = useState(false);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const { toast } = useToast();
   const [filters, setFilters] = useState<FilterOptions>({
     type: "all",
     dateRange: "all",
@@ -44,7 +49,6 @@ export default function History() {
   });
 
   useEffect(() => {
-    // Track feature view on mount
     trackFeatureView("History_Timeline");
   }, []);
 
@@ -178,6 +182,49 @@ export default function History() {
     });
   };
 
+  const handleDownloadPDF = async () => {
+    setIsExporting(true);
+    setShowExportMenu(false);
+    try {
+      downloadMedicalReport({ foodEntries, symptoms });
+      toast({
+        title: "Report Downloaded",
+        description: "Your health report has been saved as a PDF.",
+      });
+    } catch (error) {
+      toast({
+        title: "Download Failed",
+        description: "Could not generate the PDF. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleSharePDF = async () => {
+    setIsExporting(true);
+    setShowExportMenu(false);
+    try {
+      const shared = await shareMedicalReport({ foodEntries, symptoms });
+      if (!shared) {
+        toast({
+          title: "Sharing Not Supported",
+          description: "Your device doesn't support file sharing. Please use Download instead.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Share Failed",
+        description: "Could not share the PDF. Please try downloading instead.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const renderFoodEntry = (entry: FoodEntry) => (
     <Card className="bg-white rounded-xl border border-gray-200 shadow-sm">
       <CardContent className="p-4">
@@ -289,6 +336,45 @@ export default function History() {
             <p className="text-sm text-gray-medium">Your complete timeline</p>
           </div>
         </div>
+        <div className="relative">
+          <Button 
+            variant="ghost" 
+            size="icon"
+            onClick={() => setShowExportMenu(!showExportMenu)}
+            disabled={isExporting || (foodEntries.length === 0 && symptoms.length === 0)}
+            data-testid="button-export"
+          >
+            {isExporting ? (
+              <div className="w-5 h-5 border-2 border-[hsl(142,25%,64%)] border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <Download className="text-gray-medium" size={20} />
+            )}
+          </Button>
+          
+          {showExportMenu && (
+            <div className="absolute right-0 top-full mt-2 bg-white rounded-xl shadow-lg border border-gray-200 py-2 z-50 min-w-[160px]">
+              <button
+                onClick={handleDownloadPDF}
+                className="w-full px-4 py-2 text-left text-sm text-navy hover:bg-gray-50 flex items-center"
+                data-testid="button-download-pdf"
+              >
+                <Download size={16} className="mr-2 text-[hsl(142,25%,64%)]" />
+                Download PDF
+              </button>
+              {canShareFiles() && (
+                <button
+                  onClick={handleSharePDF}
+                  className="w-full px-4 py-2 text-left text-sm text-navy hover:bg-gray-50 flex items-center"
+                  data-testid="button-share-pdf"
+                >
+                  <Share2 size={16} className="mr-2 text-[hsl(142,25%,64%)]" />
+                  Share / Email
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        
         <Button 
           variant="ghost" 
           size="icon"
@@ -297,6 +383,13 @@ export default function History() {
           <Filter className="text-gray-medium" size={20} />
         </Button>
       </div>
+
+      {showExportMenu && (
+        <div 
+          className="fixed inset-0 z-40" 
+          onClick={() => setShowExportMenu(false)} 
+        />
+      )}
 
       <div className="p-4" style={{ backgroundColor: '#F8F9FA' }}>
         {/* Filter Buttons */}
