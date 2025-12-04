@@ -11,13 +11,11 @@ import { useToast } from "@/hooks/use-toast";
 import { trackFeatureView, trackFoodLogged, trackLoggingStarted, inferMealType } from "@/lib/analytics";
 import type { FoodEntry, User as UserType } from "@shared/schema";
 import CameraCapture from "@/components/camera-capture";
-import FeelingSelector from "@/components/feeling-selector";
 import EntryCard from "@/components/entry-card";
 import { useLocation } from "wouter";
 
 export default function Diary() {
   const [description, setDescription] = useState("");
-  const [feeling, setFeeling] = useState<"good" | "neutral" | "bad">("good");
   const [photoUrl, setPhotoUrl] = useState("");
   const [selectedDate, setSelectedDate] = useState(() => {
     const now = new Date();
@@ -85,7 +83,7 @@ export default function Diary() {
   });
 
   const createEntryMutation = useMutation({
-    mutationFn: async (data: { description: string; feeling: string; photoUrl?: string; timestamp?: string }) => {
+    mutationFn: async (data: { description: string; photoUrl?: string; timestamp?: string }) => {
       const response = await apiRequest("POST", "/api/food-entries", data);
       return response.json();
     },
@@ -99,7 +97,6 @@ export default function Diary() {
       
       setDescription("");
       setPhotoUrl("");
-      setFeeling("good");
       loggingStartedTracked.current = false; // Reset for next entry
       
       // Reset to current date/time
@@ -136,7 +133,6 @@ export default function Diary() {
 
     createEntryMutation.mutate({
       description,
-      feeling,
       photoUrl: photoUrl || undefined,
       timestamp,
     });
@@ -262,14 +258,6 @@ export default function Diary() {
                   Listening... Speak now
                 </p>
               )}
-            </CardContent>
-          </Card>
-
-          {/* Feeling Assessment section */}
-          <Card className="bg-white rounded-xl border border-gray-200 shadow-sm">
-            <CardContent className="p-4">
-              <Label className="block font-medium text-navy mb-4">How are you feeling after eating?</Label>
-              <FeelingSelector value={feeling} onChange={setFeeling} />
             </CardContent>
           </Card>
 

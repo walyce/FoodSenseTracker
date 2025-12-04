@@ -1,11 +1,16 @@
 import { Button } from "@/components/ui/button";
-import { BookOpen, TrendingUp, Settings, Heart } from "lucide-react";
+import { Home, BookOpen, TrendingUp, Settings, Heart } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function BottomNav() {
   const [location, setLocation] = useLocation();
 
   const tabs = [
+    {
+      path: "/",
+      label: "Home",
+      icon: Home,
+    },
     {
       path: "/diary",
       label: "Diary",

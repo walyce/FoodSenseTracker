@@ -8,6 +8,7 @@ import { trackAppSessionStart } from "@/lib/analytics";
 import { useEffect, useState } from "react";
 import NotFound from "@/pages/not-found";
 import Onboarding from "@/pages/onboarding";
+import Home from "@/pages/home";
 import Diary from "@/pages/diary";
 import Symptoms from "@/pages/symptoms";
 import Insights from "@/pages/insights";
@@ -71,7 +72,8 @@ function Router() {
   return (
     <div className="max-w-sm mx-auto bg-white min-h-screen relative">
       <Switch>
-        <Route path="/" component={Diary} />
+        <Route path="/" component={Home} />
+        <Route path="/home" component={Home} />
         <Route path="/diary" component={Diary} />
         <Route path="/symptoms" component={Symptoms} />
         <Route path="/insights" component={Insights} />
