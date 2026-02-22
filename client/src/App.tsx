@@ -21,11 +21,12 @@ import type { HealthProfile } from "@shared/schema";
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
   const [showHealthSetup, setShowHealthSetup] = useState<boolean | null>(null);
+  const [profileLoadTimeout, setProfileLoadTimeout] = useState(false);
 
   const { data: healthProfile, isLoading: isLoadingProfile, isError: isProfileError } = useQuery<HealthProfile>({
     queryKey: ["/api/health-profile"],
     enabled: isAuthenticated,
-    retry: 2,
+    retry: 1,
   });
 
   useEffect(() => {
@@ -37,7 +38,20 @@ function Router() {
     }
   }, [healthProfile, isProfileError]);
 
-  // If not authenticated or loading, show onboarding for all routes
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const timer = setTimeout(() => {
+      setProfileLoadTimeout(true);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (profileLoadTimeout && showHealthSetup === null) {
+      setShowHealthSetup(true);
+    }
+  }, [profileLoadTimeout, showHealthSetup]);
+
   if (isLoading || !isAuthenticated) {
     return (
       <div className="max-w-sm mx-auto bg-white min-h-screen relative">
@@ -46,8 +60,7 @@ function Router() {
     );
   }
 
-  // If loading health profile, show loading state
-  if (isLoadingProfile || showHealthSetup === null) {
+  if ((isLoadingProfile || showHealthSetup === null) && !profileLoadTimeout) {
     return (
       <div className="max-w-sm mx-auto bg-white min-h-screen relative flex items-center justify-center">
         <div className="text-center">
@@ -58,8 +71,7 @@ function Router() {
     );
   }
 
-  // If health profile not completed, show setup
-  if (showHealthSetup) {
+  if (showHealthSetup || showHealthSetup === null) {
     const handleComplete = () => {
       queryClient.invalidateQueries({ queryKey: ["/api/health-profile"] });
       setShowHealthSetup(false);

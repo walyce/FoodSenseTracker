@@ -183,7 +183,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(profile);
     } catch (error) {
       console.error("Health profile error:", error);
-      res.status(500).json({ message: "Failed to get health profile" });
+      const userId = req.user?.claims?.sub || "unknown";
+      return res.json({ 
+        id: null,
+        userId: userId,
+        knownAllergies: null,
+        customAllergies: null,
+        healthHistory: null,
+        trackingGoals: null,
+        hasCompletedOnboarding: false,
+        createdAt: null,
+        updatedAt: null
+      });
     }
   });
 
