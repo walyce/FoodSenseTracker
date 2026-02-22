@@ -22,16 +22,20 @@ function Router() {
   const { isAuthenticated, isLoading } = useAuth();
   const [showHealthSetup, setShowHealthSetup] = useState<boolean | null>(null);
 
-  const { data: healthProfile, isLoading: isLoadingProfile } = useQuery<HealthProfile>({
+  const { data: healthProfile, isLoading: isLoadingProfile, isError: isProfileError } = useQuery<HealthProfile>({
     queryKey: ["/api/health-profile"],
     enabled: isAuthenticated,
+    retry: 2,
   });
 
   useEffect(() => {
     if (healthProfile !== undefined) {
       setShowHealthSetup(!healthProfile.hasCompletedOnboarding);
     }
-  }, [healthProfile]);
+    if (isProfileError) {
+      setShowHealthSetup(true);
+    }
+  }, [healthProfile, isProfileError]);
 
   // If not authenticated or loading, show onboarding for all routes
   if (isLoading || !isAuthenticated) {
