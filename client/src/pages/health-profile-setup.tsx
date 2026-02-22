@@ -51,7 +51,7 @@ export default function HealthProfileSetup({ onComplete }: HealthProfileSetupPro
     queryKey: ["/api/health-profile"],
   });
 
-  const hasExistingProfile = existingProfile?.id !== undefined;
+  const hasExistingProfile = !!existingProfile?.id;
 
   useEffect(() => {
     if (existingProfile && existingProfile.id) {
