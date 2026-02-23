@@ -1,15 +1,17 @@
-import { drizzle } from 'drizzle-orm/neon-http';
-import { neon } from '@neondatabase/serverless';
+import pg from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
+const { Pool } = pg;
 import { eq } from 'drizzle-orm';
 import { users, foodEntries, symptoms, userSettings, healthProfiles } from '@shared/schema';
 import type { User, FoodEntry, Symptom, UserSettings, HealthProfile, UpsertUser, InsertFoodEntry, InsertSymptom, InsertUserSettings, InsertHealthProfile } from '@shared/schema';
 import type { IStorage } from './storage';
 
-const sql = neon(process.env.DATABASE_URL!);
-const db = drizzle(sql);
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL!,
+});
+const db = drizzle(pool);
 
 export class DatabaseStorage implements IStorage {
-  // User operations (for Replit Auth)
   async getUser(id: string): Promise<User | undefined> {
     const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
     return result[0];
@@ -30,12 +32,11 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  // Food entry operations
   async getFoodEntries(userId: string): Promise<FoodEntry[]> {
     const result = await db.select().from(foodEntries)
       .where(eq(foodEntries.userId, userId))
       .orderBy(foodEntries.timestamp);
-    return result.reverse(); // Most recent first
+    return result.reverse();
   }
 
   async getFoodEntry(id: string): Promise<FoodEntry | undefined> {
@@ -57,15 +58,14 @@ export class DatabaseStorage implements IStorage {
 
   async deleteFoodEntry(id: string): Promise<boolean> {
     const result = await db.delete(foodEntries).where(eq(foodEntries.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
-  // Symptom operations
   async getSymptoms(userId: string): Promise<Symptom[]> {
     const result = await db.select().from(symptoms)
       .where(eq(symptoms.userId, userId))
       .orderBy(symptoms.timestamp);
-    return result.reverse(); // Most recent first
+    return result.reverse();
   }
 
   async getSymptom(id: string): Promise<Symptom | undefined> {
@@ -83,28 +83,24 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSymptom(id: string): Promise<boolean> {
     const result = await db.delete(symptoms).where(eq(symptoms.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
-  // User settings operations
   async getUserSettings(userId: string): Promise<UserSettings | undefined> {
     const result = await db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(1);
     return result[0];
   }
 
   async updateUserSettings(userId: string, settingsUpdate: Partial<InsertUserSettings>): Promise<UserSettings> {
-    // Check if settings exist
     const existing = await this.getUserSettings(userId);
-    
+
     if (existing) {
-      // Update existing settings
       const result = await db.update(userSettings)
         .set(settingsUpdate)
         .where(eq(userSettings.userId, userId))
         .returning();
       return result[0];
     } else {
-      // Create new settings
       const result = await db.insert(userSettings).values({
         ...settingsUpdate,
         userId,
@@ -113,7 +109,6 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Health profile operations
   async getHealthProfile(userId: string): Promise<HealthProfile | undefined> {
     const result = await db.select().from(healthProfiles).where(eq(healthProfiles.userId, userId)).limit(1);
     return result[0];
@@ -165,9 +160,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // No longer need to initialize default data with auth
   async initializeDefaultData(): Promise<void> {
-    // Users will be created via Replit Auth
     return;
   }
 }

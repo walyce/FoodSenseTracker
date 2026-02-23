@@ -209,16 +209,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error("Health profile validation error:", error.errors);
         return res.status(400).json({ message: "Invalid data", errors: error.errors });
       }
-      console.error("Create health profile error:", error);
+      const errMsg = error instanceof Error ? error.message : String(error);
+      console.error("Create health profile error:", errMsg, error);
       try {
         const userId = req.user.claims.sub;
         const fallbackData = insertHealthProfileSchema.partial().parse(req.body);
         const profile = await storage.updateHealthProfile(userId, fallbackData);
         return res.json(profile);
       } catch (fallbackError) {
-        console.error("Health profile fallback update also failed:", fallbackError);
+        const fallbackMsg = fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
+        console.error("Health profile fallback update also failed:", fallbackMsg);
       }
-      res.status(500).json({ message: "Failed to create health profile" });
+      const detail = process.env.NODE_ENV !== 'production' ? `: ${errMsg}` : '';
+      res.status(500).json({ message: `Failed to create health profile${detail}` });
     }
   });
 
@@ -232,8 +235,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Invalid data", errors: error.errors });
       }
-      console.error("Update health profile error:", error);
-      res.status(500).json({ message: "Failed to update health profile" });
+      const errMsg = error instanceof Error ? error.message : String(error);
+      console.error("Update health profile error:", errMsg, error);
+      const detail = process.env.NODE_ENV !== 'production' ? `: ${errMsg}` : '';
+      res.status(500).json({ message: `Failed to update health profile${detail}` });
     }
   });
 
