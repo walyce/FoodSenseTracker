@@ -120,31 +120,48 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createHealthProfile(userId: string, profile: InsertHealthProfile): Promise<HealthProfile> {
-    const result = await db.insert(healthProfiles).values({
+    const insertValues = {
       userId,
       knownAllergies: profile.knownAllergies || null,
       customAllergies: profile.customAllergies || null,
       healthHistory: profile.healthHistory || null,
       trackingGoals: profile.trackingGoals || null,
       hasCompletedOnboarding: profile.hasCompletedOnboarding ?? false,
-    }).returning();
+    };
+    const result = await db.insert(healthProfiles).values(insertValues)
+      .onConflictDoUpdate({
+        target: healthProfiles.userId,
+        set: {
+          knownAllergies: insertValues.knownAllergies,
+          customAllergies: insertValues.customAllergies,
+          healthHistory: insertValues.healthHistory,
+          trackingGoals: insertValues.trackingGoals,
+          hasCompletedOnboarding: insertValues.hasCompletedOnboarding,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
     return result[0];
   }
 
   async updateHealthProfile(userId: string, profile: Partial<InsertHealthProfile>): Promise<HealthProfile> {
     const existing = await this.getHealthProfile(userId);
-    
+
     if (existing) {
+      const setFields: Record<string, any> = { updatedAt: new Date() };
+      if (profile.knownAllergies !== undefined) setFields.knownAllergies = profile.knownAllergies;
+      if (profile.customAllergies !== undefined) setFields.customAllergies = profile.customAllergies;
+      if (profile.healthHistory !== undefined) setFields.healthHistory = profile.healthHistory;
+      if (profile.trackingGoals !== undefined) setFields.trackingGoals = profile.trackingGoals;
+      if (profile.hasCompletedOnboarding !== undefined) setFields.hasCompletedOnboarding = profile.hasCompletedOnboarding;
+
       const result = await db.update(healthProfiles)
-        .set({
-          ...profile,
-          updatedAt: new Date(),
-        })
+        .set(setFields)
         .where(eq(healthProfiles.userId, userId))
         .returning();
       return result[0];
     } else {
-      return this.createHealthProfile(userId, profile);
+      return this.createHealthProfile(userId, profile as InsertHealthProfile);
     }
   }
 

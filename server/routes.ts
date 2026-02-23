@@ -206,9 +206,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(profile);
     } catch (error) {
       if (error instanceof z.ZodError) {
+        console.error("Health profile validation error:", error.errors);
         return res.status(400).json({ message: "Invalid data", errors: error.errors });
       }
       console.error("Create health profile error:", error);
+      try {
+        const userId = req.user.claims.sub;
+        const fallbackData = insertHealthProfileSchema.partial().parse(req.body);
+        const profile = await storage.updateHealthProfile(userId, fallbackData);
+        return res.json(profile);
+      } catch (fallbackError) {
+        console.error("Health profile fallback update also failed:", fallbackError);
+      }
       res.status(500).json({ message: "Failed to create health profile" });
     }
   });
